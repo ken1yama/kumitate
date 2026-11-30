@@ -1,0 +1,19 @@
+{
+  "name": "mb",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@rdkit/rdkit": "^2026.9.3",
+    "esbuild": "^0.24.2",
+    "openchemlib": "^9.26.0",
+    "puppeteer-core": "^22.15.0",
+    "three": "^0.159.0"
+  }
+}

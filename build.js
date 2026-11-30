@@ -1,0 +1,13 @@
+const fs=require('fs');
+let t=fs.readFileSync('src/template.html','utf8');
+let three=fs.readFileSync('node_modules/three/build/three.min.js','utf8').replace(/^console\.warn\([^\n]*\),\n/,'void ');
+const data=fs.readFileSync('gen/data.json','utf8');
+const core=fs.readFileSync('src/core.js','utf8');
+const ui=fs.readFileSync('src/ui.js','utf8');
+const cif=fs.readFileSync('src/cif.js','utf8');
+const sketch=fs.readFileSync('src/sketch.js','utf8');
+const en='const I18N_EN = '+JSON.stringify(JSON.parse(fs.readFileSync('gen/en.json','utf8')))+';',i18n=fs.readFileSync('src/i18n.js','utf8');
+const ocl=fs.readFileSync('build/ocl.iife.js','utf8');
+const oclres=fs.readFileSync('node_modules/openchemlib/dist/resources.json','utf8');
+for(const [k,v] of [['THREE',three],['DATA',data],['CORE',core],['CIF',cif],['SKETCH',sketch],['OCLRES',oclres],['OCL',ocl],['UI',ui],['EN',en],['I18N',i18n]]) t=t.replace('/*'+k+'*/',()=>v);
+fs.mkdirSync('dist',{recursive:true});fs.writeFileSync('dist/index.html',t);console.log('built',t.length);

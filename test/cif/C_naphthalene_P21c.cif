@@ -1,0 +1,36 @@
+data_C_naphthalene_P21c
+_chemical_formula_sum 'test'
+_cell_length_a 8.2300(3)
+_cell_length_b 6.0000(3)
+_cell_length_c 8.6600(4)
+_cell_angle_alpha 90.000(2)
+_cell_angle_beta 122.900(2)
+_cell_angle_gamma 90.000(2)
+loop_
+ _space_group_symop_operation_xyz
+ 'x, y, z'
+ '-x, y+1/2, -z+1/2'
+ '-x, -y, -z'
+ 'x, -y-1/2, z-1/2'
+
+loop_
+ _atom_site_label
+ _atom_site_type_symbol
+ _atom_site_fract_x
+ _atom_site_fract_y
+ _atom_site_fract_z
+ _atom_site_U_iso_or_equiv
+ _atom_site_adp_type
+ _atom_site_occupancy
+ _atom_site_calc_flag
+ _atom_site_disorder_assembly
+ _atom_site_disorder_group
+C1 C 0.66429(3) 0.55266(5) -0.08071(4) 0.0300(5) Uani 1 d . .
+C2 C 0.70338(6) 0.77936(4) -0.04220(8) 0.0300(5) Uani 1 d . .
+C3 C 0.62078(6) 0.89668(1) 0.03713(4) 0.0300(5) Uani 1 d . .
+C4 C 0.49887(5) 0.78762(4) 0.07817(5) 0.0300(5) Uani 1 d . .
+C5 C 0.45804(7) 0.55961(5) 0.04030(8) 0.0300(5) Uani 1 d . .
+H1 H 0.73017(8) 0.46380(6) -0.14272(5) 0.0300(5) Uani 1 calc . .
+H2 H 0.79832(2) 0.86410(1) -0.07420(5) 0.0300(5) Uani 1 calc . .
+H3 H 0.65111(3) 1.07320(1) 0.06719(6) 0.0300(5) Uani 1 calc . .
+H4 H 0.43567(3) 0.88209(8) 0.14013(5) 0.0300(5) Uani 1 calc . .

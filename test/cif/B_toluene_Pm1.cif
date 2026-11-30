@@ -1,0 +1,40 @@
+data_B_toluene_Pm1
+_chemical_formula_sum 'test'
+_cell_length_a 7.1000(3)
+_cell_length_b 8.2000(3)
+_cell_length_c 9.3000(4)
+_cell_angle_alpha 90.000(2)
+_cell_angle_beta 101.200(2)
+_cell_angle_gamma 90.000(2)
+loop_
+ _space_group_symop_operation_xyz
+ 'x, y, z'
+ '-x+1, -y, -z+1'
+
+loop_
+ _atom_site_label
+ _atom_site_type_symbol
+ _atom_site_fract_x
+ _atom_site_fract_y
+ _atom_site_fract_z
+ _atom_site_U_iso_or_equiv
+ _atom_site_adp_type
+ _atom_site_occupancy
+ _atom_site_calc_flag
+ _atom_site_disorder_assembly
+ _atom_site_disorder_group
+C1 C 0.65718(1) -0.10207(7) 0.50000(2) 0.0300(5) Uani 0.500 d . -1
+C2 C 0.68434(4) 0.05240(8) 0.56349(7) 0.0300(5) Uani 0.500 d . -1
+C3 C 0.52716(8) 0.15447(6) 0.56349(5) 0.0300(5) Uani 0.500 d . -1
+C4 C 0.34282(4) 0.10207(6) 0.50000(2) 0.0300(5) Uani 0.500 d . -1
+C5 C 0.31566(4) -0.05240(7) 0.43651(1) 0.0300(5) Uani 0.500 d . -1
+C6 C 0.47284(1) -0.15447(3) 0.43651(3) 0.0300(5) Uani 0.500 d . -1
+H1 H 0.82771(8) 0.09315(8) 0.61287(8) 0.0300(5) Uani 0.500 calc . -1
+H2 H 0.54828(8) 0.27462(2) 0.61287(8) 0.0300(5) Uani 0.500 calc . -1
+H3 H 0.22056(4) 0.18146(5) 0.50000(3) 0.0300(5) Uani 0.500 calc . -1
+H4 H 0.17229(7) -0.09315(7) 0.38713(1) 0.0300(5) Uani 0.500 calc . -1
+H5 H 0.45172(1) -0.27462(8) 0.38713(8) 0.0300(5) Uani 0.500 calc . -1
+C7 C 0.82676(2) -0.21220(2) 0.50000(6) 0.0300(5) Uani 0.500 d . -1
+H6 H 0.95748(4) -0.15035(1) 0.55413(1) 0.0300(5) Uani 0.500 calc . -1
+H7 H 0.80796(6) -0.32433(6) 0.55878(7) 0.0300(5) Uani 0.500 calc . -1
+H8 H 0.83657(5) -0.24089(6) 0.38713(7) 0.0300(5) Uani 0.500 calc . -1
