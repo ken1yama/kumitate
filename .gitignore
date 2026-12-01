@@ -4,3 +4,4 @@ build/
 *.html
 !src/*.html
 test/ocl_probe*
+ref/
