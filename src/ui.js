@@ -317,6 +317,11 @@ let msgT = 0;
 function msg(t, warn) { const m = $('msg'); m.textContent = t; m.className = warn ? 'warn' : ''; clearTimeout(msgT); msgT = setTimeout(() => { m.textContent = ''; }, 6000); }
 
 // ---------- clicks ----------
+// atoms added from index n0 on that stick out of the view (e.g. a Zn phthalocyanine placed near the edge): show the whole molecule
+function fitIfOut(n0) {
+  const r = vp.getBoundingClientRect();
+  for (let i = n0; i < S.mol.atoms.length; i++) { const [x, y] = screenOf(i); if (x < r.left || x > r.right || y < r.top || y > r.bottom) { fitView(false); return; } }
+}
 let lastTap = null;
 function click(e) {
   const P = S.mol.atoms, mode = S.mode, need = modeOf(mode).need;
@@ -327,14 +332,14 @@ function click(e) {
       const a = P[h.atom];
       if (a.el === 'H') {
         if (F.leave < 0 && F.atoms.length > 1) { msg(TR('この断片には結合点 (H) がありません。空いた場所をクリックして配置してください'), true); return; }
-        pushUndo(); C.attachFragment(S.mol, h.atom, F); S.sel = []; build();
+        pushUndo(); const n0 = P.length; C.attachFragment(S.mol, h.atom, F); S.sel = []; build(); fitIfOut(n0);
         if (S.frag === 'clip' && mode === 'frag') msg(TR('付けました。続けて別の H をクリックすると同じ断片をさらに付けられます'));
         return;
       }
       if (mode === 'elem' && a.el !== S.elem) { pushUndo(); a.el = S.elem; build(); msg(TR`原子 ${h.atom + 1} を ${S.elem} に置換しました`); return; }
       msg(TR('H 原子をクリックするとその位置に結合します')); return;
     }
-    pick(e); pushUndo(); C.placeFragment(S.mol, F, planePoint(), viewRot()); build(); return;
+    pick(e); pushUndo(); const n0 = P.length; C.placeFragment(S.mol, F, planePoint(), viewRot()); build(); fitIfOut(n0); return;
   }
   if (mode === 'del') {
     const h = pick(e);

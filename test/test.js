@@ -9,6 +9,8 @@ const expect = (m, want, label, tol) => { const r = C.analyze(m, tol); ok(r.pg =
 expect(fr('benzene'), 'D6h', 'benzene');
 expect(fr('porphine'), 'D4h', 'Zn porphyrin template');
 expect(fr('cyclohexane'), 'D3d', 'cyclohexane chair');
+expect(fr('cot'), 'D2d', 'cyclooctatetraene tub');
+expect(fr('zn_pc'), 'D4h', 'Zn phthalocyanine template');
 expect(fr('naphthalene'), 'D2h', 'naphthalene');
 expect(fr('pyridine'), 'C2v', 'pyridine');
 expect(fr('thiophene'), 'C2v', 'thiophene');

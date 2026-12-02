@@ -514,5 +514,7 @@
  "エネルギー・虚振動・点群などを表にまとめて CSV に": "Energies, imaginary frequencies, point groups and more in one table, saved as CSV",
  "TD-DFT の遷移と UV-Vis スペクトル": "TD-DFT transitions and UV-Vis spectra",
  "出力から座標を取り出して XYZ に変換・表示": "Coordinates from outputs, converted to XYZ and shown in 3D",
- "ほかのツール:": "More tools:"
+ "ほかのツール:": "More tools:",
+ "シクロオクタテトラエン": "Cyclooctatetraene",
+ "Znフタロシアニン(6配位)": "Zn phthalocyanine (6-coordinate)"
 }

@@ -1,3 +1,5 @@
+# Element data and fragment templates -> data.json.
+# Order: gen.py, then znp_opt.py (Zn porphyrin with GFN2-xTB), then rings_extra.py (cyclooctatetraene, Zn phthalocyanine).
 import json
 import os
 HERE=os.path.dirname(os.path.abspath(__file__))

@@ -3,7 +3,7 @@ const fr=k=>{const F=C.fragByKey(k);return {atoms:F.atoms.map(a=>({el:a.el,p:a.p
 const T=(lbl,f)=>{const t=Date.now();const r=f();console.log(lbl.padEnd(34),r,`(${Date.now()-t} ms)`);};
 let fails=0;const ok=(c,m)=>{console.log((c?'OK  ':'FAIL')+' '+m);if(!c)fails++;};
 // 1 templates barely move
-for(const k of ['benzene','naphthalene','pyridine','pyrrole','furan','thiophene','cyclopropane','cyclopentane','cyclohexane','porphine','mesityl','c6f5','lpy','lmim','tbu','no2','coome']){
+for(const k of ['benzene','naphthalene','pyridine','pyrrole','furan','thiophene','cyclopropane','cyclopentane','cyclohexane','cot','porphine','zn_pc','mesityl','c6f5','lpy','lmim','tbu','no2','coome']){
   const m=fr(k);const pg0=C.analyze(m,0.05).pg;const t=Date.now();const r=C.clean(m);
   ok(r.maxShift<0.08,`${k.padEnd(12)} maxShift ${r.maxShift.toFixed(3)} Å  it ${r.it}  ${Date.now()-t}ms  pg ${pg0}->${C.analyze(m,0.05).pg}`);
 }

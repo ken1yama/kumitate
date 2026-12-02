@@ -1,6 +1,6 @@
 {
   "name": "kumitate",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Molecular model builder for quantum chemistry input files (Gaussian .gjf, .xyz, .mol) that runs in a single HTML file in the browser",
   "private": true,
   "scripts": {
