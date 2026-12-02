@@ -280,7 +280,6 @@
  "回転・反転・原点合わせ・複製": "Rotate, invert, set origin, duplicate",
  "NICS 用のゴースト原子（1 点・scan・2D グリッド）": "Ghost atoms for NICS (single points, scans, 2D grids)",
  "構造最適化で動かさない原子（-1 フラグ）": "Atoms kept fixed in optimizations (-1 flag)",
- "Gaussian 入力の設定（保存時に使用）": "Gaussian input settings (used when saving)",
  "許容誤差 (Å)": "Tolerance (Å)",
  "Gaussian の規則で標準配向にする（電荷中心を原点、主軸を Z など）": "Apply Gaussian's standard orientation (centre of charge at the origin, principal axis on Z, etc.)",
  "r → −r（原点での反転）": "r → −r (inversion through the origin)",
@@ -323,7 +322,6 @@
  "編集": "Edit",
  "対称性": "Symmetry",
  "座標": "Coords",
- "入力": "Input",
  "点群": "Point group",
  "許容 0.01 Å（厳密）": "Tolerance 0.01 Å (strict)",
  "許容 0.05 Å": "Tolerance 0.05 Å",
@@ -380,8 +378,6 @@
  "選択を固定": "Fix selection",
  "選択の固定を解除": "Unfix selection",
  "固定した原子は .gjf に「C -1 x y z」の形で書き出します。選択ツールで原子を選ぶと、その原子だけを固定・解除できます。": "Fixed atoms are written to .gjf as “C -1 x y z”. Select atoms with the Select tool to fix or unfix only those.",
- "Gaussian 入力の設定": "Gaussian input settings",
- ".gjf の保存とコピーに使います。保存ダイアログでも変更できます。": "Used when saving and copying .gjf. Can also be changed in the save dialog.",
  "ルート": "Route",
  "タイトル": "Title",
  "電荷": "Charge",
@@ -507,5 +503,11 @@
  "{0} × {1} = {2} 点。分子が厳密には対称ではないため減らせません（最大 {3} Å のずれ）。先に「対称性」タブで対称化してください": "{0} × {1} = {2} points. The molecule is not exactly symmetric (deviation up to {3} Å), so the points cannot be reduced. Symmetrize it on the Symm. tab first",
  "{0} 点は多すぎます（上限 20000）。間隔を広げてください": "{0} points is too many (max. 20000). Use a larger spacing",
  "。点が多いと NMR 計算が重くなります": ". Many points make the NMR job heavy",
- "ツール": "Tools"
+ "ツール": "Tools",
+ "コメント（2 行目）": "Comment (line 2)",
+ "名前（1 行目）": "Name (line 1)",
+ "ルートに geom=connectivity を加え、座標の後に結合の情報を書く（GaussView と同じ形）": "Add geom=connectivity to the route and write the bonds after the coordinates (as GaussView does)",
+ "ここを直接書き換えても、そのまま保存・コピーされます（上の欄を変えると作り直されます）": "You can edit this text directly; it is saved and copied as shown (changing a field above rebuilds it)",
+ "Link 0（1 行に 1 つ）": "Link 0 (one per line)",
+ "結合の情報を書く（geom=connectivity）": "Write bonds (geom=connectivity)"
 }

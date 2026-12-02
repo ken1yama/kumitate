@@ -794,7 +794,20 @@ const Core = (() => {
   }
   const isNum = s => /^[-+]?(\d+\.?\d*|\.\d+)([eEdD][-+]?\d+)?$/.test(s);
   const num = s => parseFloat(String(s).replace(/[dD]/, 'e'));
-  const defaultMeta = () => ({ link0: ['%nprocshared=8', '%mem=16GB'], route: '# opt b3lyp/6-31g(d) geom=connectivity', title: 'Title Card Required', charge: 0, mult: 1 });
+  const defaultMeta = () => ({ link0: ['%nprocshared=8', '%mem=16GB'], route: '#p opt b3lyp/6-31g(d)', title: 'Title Card Required', charge: 0, mult: 1 });
+  // geom=connectivity in a route: test, add, remove (keeps other geom= options, e.g. geom=(nocrowd,connectivity))
+  const GEOM_RE = /\bgeom(?:etry)?\s*=\s*(\([^)]*\)|[^\s]+)/i;
+  const hasConn = route => { const g = String(route || '').match(GEOM_RE); return !!g && /\bconn/i.test(g[1]); };
+  function setConn(route, on) {
+    route = String(route || '');
+    const g = route.match(GEOM_RE);
+    const opts = g ? g[1].replace(/^\(|\)$/g, '').split(/[\s,]+/).filter(Boolean) : [];
+    const rest = opts.filter(o => !/^conn/i.test(o));
+    if (on) rest.push('connectivity');
+    const tok = rest.length === 0 ? '' : rest.length === 1 ? 'geom=' + rest[0] : 'geom=(' + rest.join(',') + ')';
+    if (g) return route.replace(g[0], tok).replace(/\s{2,}/g, ' ').trim();
+    return tok ? (route.trim() + ' ' + tok).trim() : route.trim();
+  }
 
   function zmatToCart(rows, vars) {
     const val = t => {
@@ -864,7 +877,7 @@ const Core = (() => {
       m.atoms = m.atoms.filter(a => a.el !== 'X' || true);
     }
     let conn = false;
-    if (/geom\s*=\s*\(?[^\s]*conn/i.test(meta.route)) {
+    if (hasConn(meta.route)) {
       while (i < L.length && !L[i].trim()) i++;
       let any = false;
       while (i < L.length && L[i].trim()) {
@@ -945,7 +958,7 @@ const Core = (() => {
       ? ' ' + a.el.padEnd(16) + (a.fz ? '-1' : ' 0').padStart(3) + f(a.p[0], 14, 8) + f(a.p[1], 14, 8) + f(a.p[2], 14, 8)
       : ' ' + a.el.padEnd(16) + f(a.p[0], 14, 8) + f(a.p[1], 14, 8) + f(a.p[2], 14, 8)));
     out.push('');
-    if (/geom\s*=\s*\(?[^\s]*conn/i.test(meta.route)) {
+    if (hasConn(meta.route)) {
       m.atoms.forEach((a, i) => {
         const parts = [' ' + (i + 1)];
         m.bonds.filter(b => Math.min(b.a, b.b) === i).sort((x, y) => Math.max(x.a, x.b) - Math.max(y.a, y.b))
@@ -1515,7 +1528,7 @@ const Core = (() => {
     clone, empty, nbrs, adj, findBond, setBondOrder, perceiveBonds, deleteAtoms, formula,
     dist, angle, dihedral, side, setDistance, setAngle, setDihedral,
     placeFragment, attachFragment, extractFragment, insertFragment, component, branch, cutAndCap, addHydrogens, removeHydrogens, rehydrogenate,
-    parseGjf, parseXYZ, parseLog, parseMol, parseAuto, writeGjf, writeXYZ, writeMol, defaultMeta,
+    parseGjf, parseXYZ, parseLog, parseMol, parseAuto, writeGjf, writeXYZ, writeMol, defaultMeta, hasConn, setConn,
     analyze, symmetrize, expectedOrder, jacobi, clean, cleanStart, buildFF, _eg: ffEnergyGrad,
   };
 })();

@@ -13,7 +13,7 @@ await ev(()=>{MB.setMode('bond');MB.S.sel=[0,1];MB.build();MB.renderCtx();});awa
 await ev(()=>{MB.setMode('angle');MB.S.sel=[0,1,2];MB.build();MB.renderCtx();});await sleep(100);
 await ev(()=>{MB.setMode('view');MB.S.sel=[0,1];MB.build();MB.renderCtx();});await sleep(100);
 await ev(()=>{MB.S.sel=[0,1,2,3,4,5];MB.build();MB.renderCtx();});await sleep(100);
-for(const t of ['sym','xf','nics','frz','gau','edit']){await p.click(`#tabs [data-t=${t}]`);await sleep(150);await p.screenshot({path:`/tmp/en_${t}.png`});}
+for(const t of ['sym','xf','nics','frz','edit']){await p.click(`#tabs [data-t=${t}]`);await sleep(150);await p.screenshot({path:`/tmp/en_${t}.png`});}
 for(const d of ['helpDlg','saveDlg','shotDlg','repDlg','skDlg','cifDlg']){await ev(d=>document.getElementById(d).classList.add('open'),d);await sleep(100);await ev(d=>document.getElementById(d).classList.remove('open'),d);}
 await ev(()=>document.getElementById('bView').click());await sleep(100);await ev(()=>document.getElementById('bView').click());
 await ev(()=>document.getElementById('bSym').click());await sleep(300);

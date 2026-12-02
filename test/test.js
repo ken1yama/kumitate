@@ -66,7 +66,10 @@ const bare = fr('benzene'); C.removeHydrogens(bare); C.addHydrogens(bare); ok(C.
 const ch = fr('cyclohexane'); C.removeHydrogens(ch); C.addHydrogens(ch); ok(C.formula(ch) === 'C6H12', 'add H cyclohexane ' + C.formula(ch)); console.log('  cyclohexane reH', pg(ch));
 const et = eth; C.removeHydrogens(et); C.addHydrogens(et); ok(C.formula(et) === 'C2H6', 'ethane re-H'); expect(et, 'D3d', 'ethane reH staggered');
 // gjf round trip
-const g = C.writeGjf(fr('pyridine'), C.defaultMeta());
+ok(!C.hasConn(C.defaultMeta().route) && /^#p /.test(C.defaultMeta().route), 'default route: #p, no geom=connectivity');
+{ const g0 = C.writeGjf(fr('pyridine'), C.defaultMeta()); ok(!/geom=conn/i.test(g0) && C.parseGjf(g0).mol.bonds.length === 11, 'gjf without connectivity: bonds perceived on reading'); }
+ok(C.setConn('#p opt geom=(nocrowd,connectivity)', false) === '#p opt geom=nocrowd' && C.setConn('#p opt', true) === '#p opt geom=connectivity', 'setConn adds/removes only the connectivity option');
+const g = C.writeGjf(fr('pyridine'), { ...C.defaultMeta(), route: C.setConn(C.defaultMeta().route, true) });
 const back = C.parseGjf(g); ok(back.mol.atoms.length === 11 && back.mol.bonds.length === 11, 'gjf roundtrip atoms/bonds ' + back.mol.atoms.length + '/' + back.mol.bonds.length);
 ok(back.mol.bonds.some(b => b.o === 1.5), 'aromatic order kept');
 console.log(g.split('\n').slice(0, 9).join('\n'));

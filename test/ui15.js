@@ -19,7 +19,7 @@ await ev(()=>{MB.S.mol.atoms.forEach((a,i)=>{a.p=a.p.map(v=>v+Math.sin(i*5+v)*0.
 // save dialog fields
 await p.click('#bSave');await sleep(150);console.log('gjf fields visible',await ev(()=>getComputedStyle(document.getElementById('saveG')).display));
 await p.$eval('#sCharge',e=>{e.value='1';e.dispatchEvent(new Event('input'))});await p.$eval('#sMult',e=>{e.value='2';e.dispatchEvent(new Event('input'))});
-console.log('charge line in gjf:',await ev(()=>document.getElementById('outText').value.split('\n').find(l=>/^-?\d+ \d+$/.test(l))),'| side panel charge',await ev(()=>document.getElementById('mCharge').value));
+console.log('charge line in gjf:',await ev(()=>document.getElementById('outText').value.split('\n').find(l=>/^-?\d+ \d+$/.test(l))),'| dialog charge field',await ev(()=>document.getElementById('sCharge').value));
 await p.click('#fmtSeg button[data-f=xyz]');console.log('xyz hides fields',await ev(()=>getComputedStyle(document.getElementById('saveG')).display));await p.click('#bClose');
 // snapshot
 await sleep(300);await ev(()=>document.getElementById('bShot').click());await sleep(200);await p.select('#shotScale','3');await p.select('#shotBg','none');await p.click('#shotSave');await sleep(1500);

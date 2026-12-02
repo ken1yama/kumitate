@@ -103,7 +103,7 @@ nav.rail{position:sticky;top:var(--tabsH,41px);z-index:1;display:flex;justify-co
 .drop{position:absolute;inset:10px;border:2px dashed var(--acc);border-radius:12px;display:none;place-items:center;color:#fff;font-size:16px;background:#2f5bea22;pointer-events:none}
 .stage.dragover .drop{display:grid}
 aside{background:var(--card);border-left:1px solid var(--line);overflow-y:auto;padding:0 14px 14px;scroll-padding-top:56px}
-.tabs{position:sticky;top:0;z-index:1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;margin:0 -14px 12px;padding:8px 8px 0;background:var(--card);border-bottom:1px solid var(--line)}
+.tabs{position:sticky;top:0;z-index:1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;margin:0 -14px 12px;padding:8px 8px 0;background:var(--card);border-bottom:1px solid var(--line)}
 .tabs button{overflow:hidden;text-overflow:ellipsis;border:0;border-bottom:2.5px solid transparent;background:none;padding:7px 2px 8px;font-size:12.5px;color:var(--mute);cursor:pointer;white-space:nowrap}
 .tabs button:hover{color:var(--ink)}
 .tabs button[aria-selected=true]{color:var(--acc);border-bottom-color:var(--acc);font-weight:650}
@@ -168,6 +168,9 @@ details summary{cursor:pointer;color:var(--mute);font-size:12.5px;padding:4px 0}
 .radios{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13.5px}
 .radios label{display:flex;align-items:center;gap:5px;cursor:pointer}
 #skDlg textarea{flex:none;min-height:0;height:58px;white-space:pre-wrap;word-break:break-all}
+#sLink{flex:none;min-height:0;height:50px;padding:6px 8px}
+#saveG .two{align-items:start}
+#outText{min-height:240px}
 .chips{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px}
 .chip{background:var(--acc2);color:var(--acc);border-radius:12px;padding:2px 9px;font-size:12.5px;font-weight:600}
 .big{display:flex;align-items:baseline;gap:6px;margin:4px 0 8px}
@@ -248,7 +251,7 @@ footer b{color:var(--ink);font-weight:600}
     </div><div class="hint" id="hint"></div><svg id="gizmo" viewBox="-40 -40 80 80" aria-hidden="true"></svg><div class="drop">ファイルをドロップして開く</div></main>
   <aside id="side">
     <div class="tabs" role="tablist" id="tabs">
-      <button role="tab" data-t="edit" title="選んでいるツールの設定">編集</button><button role="tab" data-t="sym" data-en="Symm." title="点群の判定・対称化・標準配向">対称性</button><button role="tab" data-t="xf" title="回転・反転・原点合わせ・複製">座標</button><button role="tab" data-t="nics" title="NICS 用のゴースト原子（1 点・scan・2D グリッド）">NICS</button><button role="tab" data-t="frz" data-en="Freeze" title="構造最適化で動かさない原子（-1 フラグ）">固定</button><button role="tab" data-t="gau" title="Gaussian 入力の設定（保存時に使用）">入力</button>
+      <button role="tab" data-t="edit" title="選んでいるツールの設定">編集</button><button role="tab" data-t="sym" data-en="Symm." title="点群の判定・対称化・標準配向">対称性</button><button role="tab" data-t="xf" title="回転・反転・原点合わせ・複製">座標</button><button role="tab" data-t="nics" title="NICS 用のゴースト原子（1 点・scan・2D グリッド）">NICS</button><button role="tab" data-t="frz" data-en="Freeze" title="構造最適化で動かさない原子（-1 フラグ）">固定</button>
     </div>
     <section class="tabp" data-t="edit" id="editTab"><nav class="rail" id="rail" aria-label="ツール"></nav><div id="ctx"></div></section>
     <section class="tabp" data-t="sym" hidden>
@@ -329,16 +332,6 @@ footer b{color:var(--ink);font-weight:600}
       <div class="acts"><button class="hb" data-act="frz" data-need="1">選択を固定</button><button class="hb" data-act="unfrz" data-need="1">選択の固定を解除</button></div>
       <div class="muted" id="frzInfo">固定した原子は .gjf に「C  -1  x y z」の形で書き出します。選択ツールで原子を選ぶと、その原子だけを固定・解除できます。</div>
     </section>
-    <section class="tabp" data-t="gau" hidden>
-      <h2>Gaussian 入力の設定</h2>
-      <p class="muted" style="margin:0 0 8px">.gjf の保存とコピーに使います。保存ダイアログでも変更できます。</p>
-      <div>
-          <label class="field">Link 0<textarea id="mLink" rows="2"></textarea></label>
-          <label class="field">ルート<input id="mRoute"></label>
-          <label class="field">タイトル<input id="mTitle"></label>
-          <div class="two"><label class="field">電荷<input id="mCharge" type="number" step="1"></label><label class="field">多重度<input id="mMult" type="number" step="1" min="1"></label></div>
-        </div>
-    </section>
   </aside>
   <footer><span><b id="fFormula">—</b></span><span id="fCount"></span><button class="fpg" id="fPg" title="点群（クリックで「対称性」を開く）">点群 <b id="fPgV">—</b></button><span id="msg"></span></footer>
 </div>
@@ -346,10 +339,17 @@ footer b{color:var(--ink);font-weight:600}
   <div class="row" style="justify-content:space-between"><h2 style="margin:0;font-size:15px">保存</h2>
     <div class="seg" id="fmtSeg"><button data-f="gjf" aria-pressed="true">Gaussian .gjf</button><button data-f="xyz">.xyz</button><button data-f="mol">.mol</button></div></div>
   <label class="field">ファイル名<input id="fname" value="molecule.gjf"></label>
-  <div id="saveG" class="two" style="grid-template-columns:minmax(0,1fr) 70px 70px">
-    <label class="field">ルート<input id="sRoute"></label><label class="field">電荷<input id="sCharge" type="number" step="1"></label><label class="field">多重度<input id="sMult" type="number" step="1" min="1"></label>
+  <div id="saveG">
+    <div class="two" style="grid-template-columns:minmax(0,1fr) 70px 70px">
+      <label class="field">ルート<input id="sRoute" spellcheck="false"></label><label class="field">電荷<input id="sCharge" type="number" step="1"></label><label class="field">多重度<input id="sMult" type="number" step="1" min="1"></label>
+    </div>
+    <div class="two">
+      <label class="field">Link 0（1 行に 1 つ）<textarea id="sLink" rows="2" spellcheck="false"></textarea></label><label class="field">タイトル<input id="sTitle"></label>
+    </div>
+    <label class="chk" title="ルートに geom=connectivity を加え、座標の後に結合の情報を書く（GaussView と同じ形）"><input type="checkbox" id="sConn">結合の情報を書く（geom=connectivity）</label>
   </div>
-  <textarea id="outText" spellcheck="false"></textarea>
+  <div id="saveX"><label class="field"><span id="sNoteLbl">コメント（2 行目）</span><input id="sNote" spellcheck="false"></label></div>
+  <textarea id="outText" spellcheck="false" title="ここを直接書き換えても、そのまま保存・コピーされます（上の欄を変えると作り直されます）"></textarea>
   <div class="row"><span class="muted" id="saveNote" style="margin-right:auto"></span><button class="hb" id="bCopy">コピー</button><button class="hb primary" id="bDl">ダウンロード</button><button class="hb" id="bClose">閉じる</button></div>
 </div></div>
 <div class="modal" id="helpDlg"><div class="box" style="width:min(640px,100%);overflow:auto">

@@ -782,15 +782,9 @@ $('vpop').addEventListener('click', e => {
 document.addEventListener('pointerdown', e => { if (!$('vpop').hidden && !e.target.closest('#vbar')) toggleVpop(false); });
 
 // ---------- Gaussian meta ----------
-function fillMeta() {
-  $('mLink').value = (S.meta.link0 || []).join('\n'); $('mRoute').value = S.meta.route; $('mTitle').value = S.meta.title;
-  $('mCharge').value = S.meta.charge; $('mMult').value = S.meta.mult;
-}
-$('mLink').oninput = () => { S.meta.link0 = $('mLink').value.split('\n'); };
-$('mRoute').oninput = () => { S.meta.route = $('mRoute').value; };
-$('mTitle').oninput = () => { S.meta.title = $('mTitle').value; };
-$('mCharge').oninput = () => { S.meta.charge = parseInt($('mCharge').value || '0', 10); };
-$('mMult').oninput = () => { S.meta.mult = parseInt($('mMult').value || '1', 10); };
+// the Gaussian settings live in the save dialog (S.meta); S.note is the comment line of .xyz / name line of .mol
+S.note = '';
+function fillMeta() { if ($('saveDlg').classList.contains('open')) refreshSave(); }
 
 // ---------- open ----------
 let baseName = 'molecule';
@@ -799,7 +793,9 @@ function loadText(text, name) {
   try {
     const r = C.parseAuto(text, name);
     if (!r.mol.atoms.length) throw new Error(TR('原子が読み込めませんでした'));
-    pushUndo(); S.mol = r.mol; S.meta = r.meta; S.sel = []; fillMeta();
+    pushUndo(); S.mol = r.mol; S.meta = r.meta; S.sel = [];
+    S.note = /\.(xyz|mol|sdf|mdl)$/i.test(name || '') && r.meta.title !== C.defaultMeta().title ? r.meta.title : '';
+    fillMeta();
     if (name) baseName = name.replace(/\.[^.]+$/, '');
     build(); fitView(true); msg(TR`${name || TR('貼り付け')} を読み込みました（${r.mol.atoms.length} 原子）`);
   } catch (err) { msg(TR`読み込み失敗: ${TR(err.message)}`, true); }
@@ -871,21 +867,27 @@ $('cifOk').onclick = () => {
 // ---------- save ----------
 function outText() {
   if (S.fmt === 'gjf') return C.writeGjf(S.mol, S.meta);
-  if (S.fmt === 'xyz') return C.writeXYZ(S.mol, S.meta.title);
-  return C.writeMol(S.mol, S.meta.title);
+  if (S.fmt === 'xyz') return C.writeXYZ(S.mol, S.note);
+  return C.writeMol(S.mol, S.note);
 }
 function refreshSave() {
-  $('saveG').style.display = S.fmt === 'gjf' ? 'grid' : 'none';
+  $('saveG').hidden = S.fmt !== 'gjf'; $('saveX').hidden = S.fmt === 'gjf';
+  $('sNoteLbl').textContent = S.fmt === 'xyz' ? TR('コメント（2 行目）') : TR('名前（1 行目）');
   $('sRoute').value = S.meta.route; $('sCharge').value = S.meta.charge; $('sMult').value = S.meta.mult;
+  $('sLink').value = (S.meta.link0 || []).join('\n'); $('sTitle').value = S.meta.title; $('sConn').checked = C.hasConn(S.meta.route);
+  $('sNote').value = S.note;
   $('outText').value = outText();
   $('fname').value = baseName + '.' + S.fmt;
   $('fmtSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.f === S.fmt)));
 }
 $('bSave').onclick = () => { if (!S.mol.atoms.length) { msg(TR('原子がありません'), true); return; } refreshSave(); $('saveNote').textContent = ''; $('saveDlg').classList.add('open'); };
-['sRoute', 'sCharge', 'sMult'].forEach(id => $(id).addEventListener('input', () => {
+['sRoute', 'sCharge', 'sMult', 'sLink', 'sTitle', 'sNote'].forEach(id => $(id).addEventListener('input', () => {
   S.meta.route = $('sRoute').value; S.meta.charge = parseInt($('sCharge').value || '0', 10); S.meta.mult = parseInt($('sMult').value || '1', 10);
-  fillMeta(); $('outText').value = outText();
+  S.meta.link0 = $('sLink').value.split('\n'); S.meta.title = $('sTitle').value; S.note = $('sNote').value;
+  $('sConn').checked = C.hasConn(S.meta.route); $('outText').value = outText();
 }));
+// the checkbox only adds / removes geom=connectivity in the route, so the route stays the single source of truth
+$('sConn').addEventListener('change', () => { S.meta.route = C.setConn(S.meta.route, $('sConn').checked); $('sRoute').value = S.meta.route; $('outText').value = outText(); });
 $('fmtSeg').onclick = e => { const b = e.target.closest('button'); if (b) { S.fmt = b.dataset.f; refreshSave(); } };
 $('bClose').onclick = () => $('saveDlg').classList.remove('open');
 $('saveDlg').addEventListener('click', e => { if (e.target === $('saveDlg')) $('saveDlg').classList.remove('open'); });
