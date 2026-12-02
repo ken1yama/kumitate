@@ -509,5 +509,11 @@
  "ルートに geom=connectivity を加え、座標の後に結合の情報を書く（GaussView と同じ形）": "Add geom=connectivity to the route and write the bonds after the coordinates (as GaussView does)",
  "ここを直接書き換えても、そのまま保存・コピーされます（上の欄を変えると作り直されます）": "You can edit this text directly; it is saved and copied as shown (changing a field above rebuilds it)",
  "Link 0（1 行に 1 つ）": "Link 0 (one per line)",
- "結合の情報を書く（geom=connectivity）": "Write bonds (geom=connectivity)"
+ "結合の情報を書く（geom=connectivity）": "Write bonds (geom=connectivity)",
+ "計算結果の処理に使える関連ツール（同じ作者・ブラウザで動作）": "Related tools for processing results (same author, run in the browser)",
+ "エネルギー・虚振動・点群などを表にまとめて CSV に": "Energies, imaginary frequencies, point groups and more in one table, saved as CSV",
+ "TD-DFT の遷移と UV-Vis スペクトル": "TD-DFT transitions and UV-Vis spectra",
+ "出力から座標を取り出して XYZ に変換・表示": "Coordinates from outputs, converted to XYZ and shown in 3D",
+ "CIF の ? を補完し、SI 用の表を作成": "Fills the ? in CIFs and makes tables for the SI",
+ "ほかのツール:": "More tools:"
 }

@@ -97,6 +97,16 @@ nav.rail{position:sticky;top:var(--tabsH,41px);z-index:1;display:flex;justify-co
 .vpn{color:#aeb6c4;font-size:11px;line-height:1.4}
 .stage.light .vpop{background:#fffffff2;border-color:#0000001a}
 .stage.light .vpl,.stage.light .vpn{color:#5d6470}
+#helpDlg .box{overflow-y:auto}
+.rel{border-top:1px solid var(--line);margin-top:6px;padding-top:10px;font-size:12.5px}
+.rel h3{font-size:12.5px;font-weight:650;color:var(--mute);margin:0 0 6px}
+.rel ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.rel li{display:grid;grid-template-columns:minmax(0,15.5em) minmax(0,1fr) auto auto;gap:10px;align-items:baseline}
+.rel li span{color:var(--mute)}
+.rel a{color:var(--acc);text-decoration:none;white-space:nowrap}
+.rel a:hover{text-decoration:underline}
+.rel p{margin:8px 0 0}
+@media(max-width:640px){.rel li{grid-template-columns:minmax(0,1fr) auto auto}.rel li span{grid-column:1/-1;order:9}}
 .keys{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;font-size:13px;margin:0}
 .keys dt{font-family:ui-monospace,Consolas,monospace;white-space:nowrap;color:var(--acc)}
 .keys dd{margin:0}
@@ -378,6 +388,16 @@ footer b{color:var(--ink);font-weight:600}
     <dt>Esc</dt><dd>選択解除・ダイアログを閉じる</dd>
     <dt>?</dt><dd>この一覧</dd>
   </dl>
+  <div class="rel">
+    <h3>計算結果の処理に使える関連ツール（同じ作者・ブラウザで動作）</h3>
+    <ul>
+      <li><b data-noi18n>Gaussian / ORCA Output Parser</b><span>エネルギー・虚振動・点群などを表にまとめて CSV に</span><a href="https://ken1yama.github.io/gaussian-orca-parser/" target="_blank" rel="noopener">開く</a><a href="https://github.com/ken1yama/gaussian-orca-parser" target="_blank" rel="noopener">GitHub</a></li>
+      <li><b data-noi18n>TDDFT Spectrum Viewer</b><span>TD-DFT の遷移と UV-Vis スペクトル</span><a href="https://ken1yama.github.io/tddft-spectrum-viewer/" target="_blank" rel="noopener">開く</a><a href="https://github.com/ken1yama/tddft-spectrum-viewer" target="_blank" rel="noopener">GitHub</a></li>
+      <li><b data-noi18n>Gaussian16 → XYZ Converter</b><span>出力から座標を取り出して XYZ に変換・表示</span><a href="https://ken1yama.github.io/gaussian-xyz-converter/" target="_blank" rel="noopener">開く</a><a href="https://github.com/ken1yama/gaussian-xyz-converter" target="_blank" rel="noopener">GitHub</a></li>
+      <li><b data-noi18n>CIF Completer</b><span>CIF の ? を補完し、SI 用の表を作成</span><a href="https://ken1yama.github.io/cif-completer/" target="_blank" rel="noopener">開く</a><a href="https://github.com/ken1yama/cif-completer" target="_blank" rel="noopener">GitHub</a></li>
+    </ul>
+    <p class="muted">ほかのツール: <a href="https://ken1yama.github.io/software.html" target="_blank" rel="noopener">ken1yama.github.io/software</a></p>
+  </div>
 </div></div>
 <div class="modal" id="shotDlg"><div class="box" style="width:min(480px,100%)">
   <h2 style="margin:0;font-size:15px">画像として保存（PNG）</h2>
