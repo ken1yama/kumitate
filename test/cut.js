@@ -1,12 +1,13 @@
+const E=require('./_env');
 const puppeteer=require('puppeteer-core');const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function setup(p){const ev=(f,...a)=>p.evaluate(f,...a);
- await p.goto('file:///home/claude/mb/dist/index.html');await sleep(500);
+ await p.goto(E.url);await sleep(500);
  // toluene built programmatically so the view is deterministic
  await ev(()=>{const C=MB.C,m=C.empty();C.placeFragment(m,C.fragByKey('benzene'),[0,0,0],null);const h=m.atoms.findIndex(a=>a.el==='H');C.attachFragment(m,h,C.fragByKey('me'));MB.S.mol=m;MB.S.sel=[];MB.build();});
  await p.click('#bFit');await p.click('.tool[data-m=view]');await sleep(200);}
 const pts=p=>p.evaluate(()=>{const m=MB.S.mol,C=MB.C;const me=m.atoms.findIndex((a,i)=>a.el==='C'&&C.nbrs(m,i).filter(j=>m.atoms[j].el==='H').length===3);const r=C.nbrs(m,me).find(j=>m.atoms[j].el==='C');const A=MB.screen(r),B=MB.screen(me);
  return {nearMe:[A[0]+(B[0]-A[0])*0.7,A[1]+(B[1]-A[1])*0.7],nearRing:[A[0]+(B[0]-A[0])*0.3,A[1]+(B[1]-A[1])*0.3],me,r};});
-(async()=>{const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--use-gl=swiftshader']});
+(async()=>{const b=await puppeteer.launch({executablePath:E.chrome,headless:'new',args:['--no-sandbox','--use-gl=swiftshader']});
 const errs=[];
 const p=await b.newPage();await p.evaluateOnNewDocument(()=>{try{localStorage.setItem("kumitate.lang","ja")}catch(e){}});await p.setViewport({width:1400,height:900});p.on('pageerror',e=>errs.push(e.message));
 const ev=(f,...a)=>p.evaluate(f,...a);
@@ -28,7 +29,7 @@ console.log('after detach:',await ev(()=>MB.C.formula(MB.S.mol)),'mode',await ev
 const far=await ev(()=>{const m=MB.S.mol;let best=-1,bd=-1;const c=[0,0,0];m.atoms.forEach((a,i)=>{if(a.el==='H'){const d=Math.hypot(...a.p.map((v,k)=>v-m.atoms[0].p[k]));if(d>bd){bd=d;best=i;}}});return MB.screen(best);});
 await p.mouse.click(...far);await sleep(250);
 console.log('after attach:',await ev(()=>MB.C.formula(MB.S.mol)),await ev(()=>document.getElementById('pg').textContent));
-await p.screenshot({path:'/tmp/cut1.png'});
+await p.screenshot({path:E.tmp('cut1.png')});
 // copy-and-attach twice
 await p.click('.tool[data-m=view]');await sleep(100);
 q=await pts(p);await p.mouse.click(...q.nearMe,{clickCount:1});await sleep(60);await p.mouse.click(...q.nearMe,{clickCount:2});await sleep(200);

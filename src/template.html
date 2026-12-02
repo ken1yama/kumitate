@@ -98,6 +98,7 @@ nav.rail{position:sticky;top:var(--tabsH,41px);z-index:1;display:flex;justify-co
 .stage.light .vpop{background:#fffffff2;border-color:#0000001a}
 .stage.light .vpl,.stage.light .vpn{color:#5d6470}
 #helpDlg .box{overflow-y:auto}
+#helpDlg .ver{margin:14px 0 0;padding-top:10px;border-top:1px solid var(--line);font-size:11.5px}
 .rel{border-top:1px solid var(--line);margin-top:6px;padding-top:10px;font-size:12.5px}
 .rel h3{font-size:12.5px;font-weight:650;color:var(--mute);margin:0 0 6px}
 .rel ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
@@ -224,7 +225,7 @@ footer b{color:var(--ink);font-weight:600}
 <body>
 <div class="app">
   <header>
-    <h1>Kumitate<span>分子モデリング</span></h1>
+    <h1 title="Kumitate v__VERSION__">Kumitate<span>分子モデリング</span></h1>
     <button class="hb" id="bNew" title="新規">新規</button>
     <button class="hb" id="bOpen" title="開く (.gjf .com .xyz .log .out .mol .cif)">開く</button>
     <button class="hb" id="bSave" title="保存">保存</button>
@@ -394,10 +395,10 @@ footer b{color:var(--ink);font-weight:600}
       <li><b data-noi18n>Gaussian / ORCA Output Parser</b><span>エネルギー・虚振動・点群などを表にまとめて CSV に</span><a href="https://ken1yama.github.io/gaussian-orca-parser/" target="_blank" rel="noopener">開く</a><a href="https://github.com/ken1yama/gaussian-orca-parser" target="_blank" rel="noopener">GitHub</a></li>
       <li><b data-noi18n>TDDFT Spectrum Viewer</b><span>TD-DFT の遷移と UV-Vis スペクトル</span><a href="https://ken1yama.github.io/tddft-spectrum-viewer/" target="_blank" rel="noopener">開く</a><a href="https://github.com/ken1yama/tddft-spectrum-viewer" target="_blank" rel="noopener">GitHub</a></li>
       <li><b data-noi18n>Gaussian16 → XYZ Converter</b><span>出力から座標を取り出して XYZ に変換・表示</span><a href="https://ken1yama.github.io/gaussian-xyz-converter/" target="_blank" rel="noopener">開く</a><a href="https://github.com/ken1yama/gaussian-xyz-converter" target="_blank" rel="noopener">GitHub</a></li>
-      <li><b data-noi18n>CIF Completer</b><span>CIF の ? を補完し、SI 用の表を作成</span><a href="https://ken1yama.github.io/cif-completer/" target="_blank" rel="noopener">開く</a><a href="https://github.com/ken1yama/cif-completer" target="_blank" rel="noopener">GitHub</a></li>
     </ul>
     <p class="muted">ほかのツール: <a href="https://ken1yama.github.io/software.html" target="_blank" rel="noopener">ken1yama.github.io/software</a></p>
   </div>
+  <p class="muted ver" id="verLine" data-noi18n>Kumitate v__VERSION__ · MIT License · © 2026 Ken-ichi Yamashita · <a href="https://github.com/ken1yama/kumitate" target="_blank" rel="noopener">github.com/ken1yama/kumitate</a><br>Uses <a href="https://threejs.org/" target="_blank" rel="noopener">three.js</a> (MIT) and <a href="https://github.com/cheminfo/openchemlib-js" target="_blank" rel="noopener">OpenChemLib</a> (BSD-3-Clause)</p>
 </div></div>
 <div class="modal" id="shotDlg"><div class="box" style="width:min(480px,100%)">
   <h2 style="margin:0;font-size:15px">画像として保存（PNG）</h2>

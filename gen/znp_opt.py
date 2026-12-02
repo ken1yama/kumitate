@@ -1,8 +1,10 @@
 import json, numpy as np
+import os
+HERE=os.path.dirname(os.path.abspath(__file__))
 from ase import Atoms
 from ase.optimize import BFGS
 from tblite.ase import TBLite
-d=json.load(open('data.json'))
+d=json.load(open(os.path.join(HERE,'data.json')))
 F=[f for f in d['fragments'] if f['key']=='porphine'][0]
 core=[(a[0],a[1:]) for a in F['atoms'] if not (a[0]=='H' and abs(a[3])>1.0)]   # drop axial H
 at=Atoms([s for s,_ in core],positions=[p for _,p in core])
@@ -31,7 +33,7 @@ Q/=len(ops)
 new=[[S[i]]+[round(float(v),4) for v in Q[i]] for i in range(len(S))]
 ax=[a for a in F['atoms'] if a[0]=='H' and abs(a[3])>1.0]
 F['atoms']=new+ax
-json.dump(d,open('data.json','w'),separators=(',',':'),ensure_ascii=False)
+json.dump(d,open(os.path.join(HERE,'data.json'),'w'),separators=(',',':'),ensure_ascii=False)
 def L(i,j): return round(float(np.linalg.norm(Q[i]-Q[j])),3)
 nb={}
 for a,b,o in F['bonds']: nb.setdefault(a,[]).append(b); nb.setdefault(b,[]).append(a)

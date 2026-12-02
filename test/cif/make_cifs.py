@@ -1,5 +1,7 @@
 import json, numpy as np
-d=json.load(open('/home/claude/mb/gen/data.json'))
+import os
+HERE=os.path.dirname(os.path.abspath(__file__))
+d=json.load(open(os.path.join(HERE,'..','..','gen','data.json')))
 F={f['key']:f for f in d['fragments']}
 def cellM(a,b,c,al,be,ga):
     r=np.pi/180; ca,cb,cg,sg=np.cos(al*r),np.cos(be*r),np.cos(ga*r),np.sin(ga*r)
@@ -18,7 +20,7 @@ def write(name,cell,ops,atoms):
         lab=f"{el}{cnt[el]}"+("A" if part==1 else "B" if part==2 else "")
         L.append(f"{lab} {el} {fmt(f[0])} {fmt(f[1])} {fmt(f[2])} 0.0300(5) Uani {occ:.3f}" if occ!=1 else f"{lab} {el} {fmt(f[0])} {fmt(f[1])} {fmt(f[2])} 0.0300(5) Uani 1")
         L[-1]+=(" calc" if el=='H' else " d")+(f" {asm or chr(46)} {part}" if part else " . .")
-    open(name+'.cif','w').write("\n".join(L)+"\n")
+    open(os.path.join(HERE,name+'.cif'),'w').write("\n".join(L)+"\n")
 np.random.seed(1)
 # ---------- A: ZnP on inversion centre (P-1), disordered OMe on a meso carbon, plus water ----------
 cell=(10.12,11.34,8.73,95.1,103.4,88.2); M=cellM(*cell)

@@ -1,4 +1,6 @@
 import json
+import os
+HERE=os.path.dirname(os.path.abspath(__file__))
 from ase.data import chemical_symbols, covalent_radii, atomic_masses
 from ase.data.colors import jmol_colors
 from rdkit import Chem
@@ -129,5 +131,5 @@ for key,label,grp,smi,anc,kek in frags:
     if key=='porphine':
         # planarity check
         u,s,vt=np.linalg.svd(pos); print('porphine plane rms',s[2]/np.sqrt(len(pos)))
-json.dump(dict(elements=els,fragments=out),open('/home/claude/mb/gen/data.json','w'),separators=(',',':'),ensure_ascii=False)
+json.dump(dict(elements=els,fragments=out),open(os.path.join(HERE,'data.json'),'w'),separators=(',',':'),ensure_ascii=False)
 print(len(out),'fragments')

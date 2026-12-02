@@ -1,19 +1,35 @@
 {
-  "name": "mb",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "name": "kumitate",
+  "version": "0.1.0",
+  "description": "Molecular model builder for quantum chemistry input files (Gaussian .gjf, .xyz, .mol) that runs in a single HTML file in the browser",
+  "private": true,
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "build": "node build.js",
+    "pages": "node build.js --pages",
+    "test": "node test/run.js",
+    "test:core": "node test/run.js --core",
+    "i18n": "node gen/i18n_check.js"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "dependencies": {
-    "@rdkit/rdkit": "^2026.9.3",
+  "keywords": [
+    "molecular modeling",
+    "gaussian",
+    "computational chemistry",
+    "NICS",
+    "three.js"
+  ],
+  "author": "Ken-ichi Yamashita",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ken1yama/kumitate.git"
+  },
+  "homepage": "https://ken1yama.github.io/kumitate/",
+  "devDependencies": {
+    "acorn": "^8.14.0",
+    "acorn-walk": "^8.3.4",
     "esbuild": "^0.24.2",
     "openchemlib": "^9.26.0",
     "puppeteer-core": "^22.15.0",
-    "three": "^0.159.0"
+    "three": "0.159.0"
   }
 }

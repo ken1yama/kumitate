@@ -1,7 +1,8 @@
+const E=require('./_env');
 const puppeteer=require('puppeteer-core');const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-(async()=>{const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
+(async()=>{const b=await puppeteer.launch({executablePath:E.chrome,headless:'new',args:['--no-sandbox','--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
 const p=await b.newPage();await p.evaluateOnNewDocument(()=>{try{localStorage.setItem("kumitate.lang","ja")}catch(e){}});await p.setViewport({width:1400,height:900});const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
-await p.goto('file:///home/claude/mb/dist/index.html');await sleep(500);const ev=(f,...a)=>p.evaluate(f,...a);
+await p.goto(E.url);await sleep(500);const ev=(f,...a)=>p.evaluate(f,...a);
 const st=()=>ev(()=>({n:MB.S.mol.atoms.length,f:MB.C.formula(MB.S.mol),sel:MB.S.sel.length,msg:document.getElementById('msg').textContent}));
 // build toluene: new, benzene, attach methyl
 await p.click('#bNew');await p.click('.tool[data-m=frag]');await p.mouse.click(560,450);await sleep(200);
@@ -26,7 +27,7 @@ const after=await ev(()=>MB.S.mol.atoms[MB.S.sel[0]].p.slice());console.log('mov
 const d0=await ev(()=>MB.C.dist(MB.S.mol,MB.S.sel[0],MB.S.sel[3]));
 await p.keyboard.down('Shift');await p.mouse.move(x+60,y+30);await p.mouse.down();for(let k=1;k<=10;k++){await p.mouse.move(x+60,y+30+k*8);}await p.mouse.up();await p.keyboard.up('Shift');await sleep(200);
 console.log('rotate keeps distance',d0.toFixed(4),(await ev(()=>MB.C.dist(MB.S.mol,MB.S.sel[0],MB.S.sel[3]))).toFixed(4));
-await p.screenshot({path:'/tmp/c1.png'});
+await p.screenshot({path:E.tmp('c1.png')});
 // undo the rotation
 await p.click('#bUndo');await sleep(100);
 // clip in fragment panel; attach clip (phenyl via cap H) to an H of the original toluene
@@ -43,5 +44,5 @@ const txt=await ev(()=>{const dt=new DataTransfer();document.body.dispatchEvent(
 console.log('copy text head:',txt.split('\n').slice(0,2).join(' | ').slice(0,90));
 await ev(t=>{const dt=new DataTransfer();dt.setData('text/plain',t);document.body.dispatchEvent(new ClipboardEvent('paste',{clipboardData:dt,bubbles:true}));},txt);await sleep(250);
 console.log('paste marker text',await st());
-await p.click('#bFit');await sleep(300);await p.screenshot({path:'/tmp/c2.png'});
+await p.click('#bFit');await sleep(300);await p.screenshot({path:E.tmp('c2.png')});
 console.log('errors',errs);await b.close();})();

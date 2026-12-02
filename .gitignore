@@ -1,7 +1,8 @@
 node_modules/
 dist/
 build/
+ref/
 *.html
 !src/*.html
-test/ocl_probe*
-ref/
+!/index.html
+__pycache__/

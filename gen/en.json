@@ -514,6 +514,5 @@
  "エネルギー・虚振動・点群などを表にまとめて CSV に": "Energies, imaginary frequencies, point groups and more in one table, saved as CSV",
  "TD-DFT の遷移と UV-Vis スペクトル": "TD-DFT transitions and UV-Vis spectra",
  "出力から座標を取り出して XYZ に変換・表示": "Coordinates from outputs, converted to XYZ and shown in 3D",
- "CIF の ? を補完し、SI 用の表を作成": "Fills the ? in CIFs and makes tables for the SI",
  "ほかのツール:": "More tools:"
 }
