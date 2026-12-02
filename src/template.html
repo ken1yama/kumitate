@@ -166,6 +166,11 @@ details summary{cursor:pointer;color:var(--mute);font-size:12.5px;padding:4px 0}
 .site .hs:hover circle:not(.hit),.site .hs:focus-visible circle:not(.hit){stroke:var(--acc);stroke-width:2.4}
 .site .hs:focus{outline:none}
 .site .hs.on circle:not(.hit){fill:var(--acc);stroke:var(--acc)}
+.site .hf{fill:var(--card);stroke:var(--line);stroke-width:1.2}
+.site .es{cursor:pointer}.site .es .hit{stroke:transparent;stroke-width:16}
+.site .es .ln{stroke:var(--acc);stroke-width:3;opacity:.28;stroke-linecap:round}
+.site .es:hover .ln,.site .es:focus-visible .ln{opacity:.6}.site .es:focus{outline:none}
+.site .es.on .ln{opacity:1;stroke-width:6}
 #rubber{position:absolute;display:none;border:1.5px dashed #7fa2ff;background:#4d7cff22;pointer-events:none}
 .acts{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
 .acts .hb{height:34px;padding:0 10px;font-size:13px}
@@ -373,6 +378,7 @@ footer b{color:var(--ink);font-weight:600}
     <dt>結合をダブルクリック</dt><dd>クリックした側の置換基を選択</dd>
     <dt>原子をダブルクリック</dt><dd>つながった分子全体を選択</dd>
     <dt>Ctrl+ドラッグ</dt><dd>範囲選択（選択ツール）</dd>
+    <dt>フラグメント →「辺で縮環」</dt><dd>分子の結合をクリックすると、選んだ環がその辺を共有してつながる（ベンゼン → ナフタレン、ベンゾチオフェン、テトラリンなど）</dd>
     <dt>1 〜 7</dt><dd>ツール切り替え（選択・元素・フラグメント・結合・角度・二面角・削除）</dd>
     <dt>Ctrl+Z / Ctrl+Y</dt><dd>元に戻す / やり直す</dd>
     <dt>Ctrl+C / Ctrl+X / Ctrl+V</dt><dd>コピー / 切り取り / 貼り付け（SMILES・座標・CIF の貼り付けも可）</dd>

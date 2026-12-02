@@ -293,10 +293,30 @@ function viewRot() { // screen frame -> molecule frame
   return [[e[0], e[4], e[8]], [e[1], e[5], e[9]], [e[2], e[6], e[10]]];
 }
 let hovRaf = 0;
+// bond for ring fusion under the cursor: a bond mesh that is hit, else the nearest fusable bond on screen (within 18 px)
+function pickFuseBond(e) {
+  const h = pick(e);
+  if (h.bond >= 0) { const b = S.mol.bonds[h.bond]; if (C.fusableEdge(S.mol, b.a, b.b)) return h.bond; }
+  let best = -1, bd = 18;
+  S.mol.bonds.forEach((b, k) => {
+    if (!C.fusableEdge(S.mol, b.a, b.b)) return;
+    const A = screenOf(b.a), B = screenOf(b.b), dx = B[0] - A[0], dy = B[1] - A[1], L2 = dx * dx + dy * dy || 1;
+    const s = Math.max(0, Math.min(1, ((e.clientX - A[0]) * dx + (e.clientY - A[1]) * dy) / L2));
+    const d = Math.hypot(e.clientX - A[0] - s * dx, e.clientY - A[1] - s * dy);
+    if (d < bd) { bd = d; best = k; }
+  });
+  return best;
+}
 function hoverAt(e) {
   if (hovRaf) return;
   hovRaf = requestAnimationFrame(() => {
     hovRaf = 0;
+    if (S.mode === 'frag' && S.fuse && S.mol.atoms.length) {
+      const k = pickFuseBond(e);
+      if (k >= 0) { const b = S.mol.bonds[k]; hover.position.set(...V.mul(V.add(S.mol.atoms[b.a].p, S.mol.atoms[b.b].p), 0.5)); hover.scale.setScalar(0.45); hover.visible = true; }
+      else hover.visible = false;
+      needs = true; return;
+    }
     const h = pick(e);
     if (h.atom >= 0 && S.mode !== 'view' || h.atom >= 0) {
       const a = S.mol.atoms[h.atom]; hover.position.set(...a.p); hover.scale.setScalar(atomRadius(a.el) * 1.3 + 0.05); hover.visible = true;
@@ -322,9 +342,41 @@ function fitIfOut(n0) {
   const r = vp.getBoundingClientRect();
   for (let i = n0; i < S.mol.atoms.length; i++) { const [x, y] = screenOf(i); if (x < r.left || x > r.right || y < r.top || y > r.bottom) { fitView(false); return; } }
 }
+// ring fusion on the clicked bond i–j of the molecule
+function fuseAt(i, j) {
+  const F = getFrag(S.frag), ed = edgeOf(F);
+  if (!ed) { msg(TR('この断片には、両端に H のある辺がないため縮環できません。'), true); return; }
+  if (!C.fusableEdge(S.mol, i, j)) { msg(TR('縮環するには、両端の原子に H のある結合をクリックしてください'), true); return; }
+  const before = snap();
+  pushUndo();
+  const r = C.fuseFragment(S.mol, i, j, F, ed[0], ed[1]);
+  S.lastFuse = { before, i, j, F, ed, order: r.order, k: 0 };
+  afterFuse(r);
+}
+function afterFuse(r) {
+  const L = S.lastFuse, n0 = Math.min(...r.newAtoms);
+  S.sel = []; build(); fitIfOut(n0); L.after = snap(); renderCtx();
+  const ways = L.order.length > 1 ? TR`（${L.order.length} 通りの向きのうち ${L.k + 1} 番目。「向きを変える」で切り替え）` : '';
+  msg(r.minDist < 1.2 ? TR`縮環しましたが、新しい環が既存の原子に近すぎます（${r.minDist.toFixed(2)} Å）。別の結合を選ぶか Clean を使ってください` + ways
+    : TR`縮環しました: ${C.formula(S.mol)}` + ways, r.minDist < 1.2);
+}
+const fuseFlipOk = () => !!(S.lastFuse && S.lastFuse.order.length > 1 && S.lastFuse.after === snap());
+function fuseFlip() {
+  if (!fuseFlipOk()) return;
+  const L = S.lastFuse; L.k = (L.k + 1) % L.order.length;
+  S.mol = JSON.parse(L.before);
+  const r = C.fuseFragment(S.mol, L.i, L.j, L.F, L.ed[0], L.ed[1], L.order[L.k]);
+  afterFuse(r);
+}
 let lastTap = null;
 function click(e) {
   const P = S.mol.atoms, mode = S.mode, need = modeOf(mode).need;
+  if (mode === 'frag' && S.fuse && P.length) {
+    const k = pickFuseBond(e);
+    if (k >= 0) { const b = S.mol.bonds[k]; fuseAt(b.a, b.b); return; }
+    const h = pick(e);
+    if (h.atom >= 0 || h.bond >= 0) { msg(TR('縮環するには、両端の原子に H のある結合をクリックしてください'), true); return; }
+  }
   if (mode === 'elem' || mode === 'frag') {
     const h = pickAtom(e, 10);
     const F = mode === 'elem' ? C.elementFragment(S.elem, S.geom) : fragWithSite(S.frag);
@@ -397,7 +449,7 @@ const UNIT = { bond: 'Å', angle: '°', dihed: '°' };
 
 function renderRail() {
   $('rail').innerHTML = MODES.map(m => `<button class="tool" data-m="${m.k}" aria-pressed="${S.mode === m.k}" title="${esc(m.hint)}"><svg viewBox="0 0 24 24">${m.icon}</svg>${m.label}</button>`).join('');
-  $('hint').textContent = modeOf(S.mode).hint;
+  setHint();
 }
 $('rail').addEventListener('click', e => {
   const b = e.target.closest('.tool'); if (!b) return;
@@ -441,6 +493,14 @@ function updateTools() {
 // ---------- attachment site of ring fragments ----------
 S.site = {};
 const siteOf = F => { const h = S.site[F.key]; return h !== undefined ? h : F.leave; };
+// ring fusion: S.fuse switches the fragment tool from "replace an H" to "share an edge"; S.fedge[key] = chosen edge of F
+S.fuse = false; S.fedge = {}; S.lastFuse = null;
+function edgeOf(F) {
+  const E = C.fusableEdges(F), s = S.fedge[F.key];
+  if (s && E.some(([a, b]) => (a === s[0] && b === s[1]) || (a === s[1] && b === s[0]))) return s;
+  // default: a C–C edge (benzene + pyrrole → indole, + thiophene → benzo[b]thiophene)
+  return E.find(([a, b]) => F.atoms[a].el === 'C' && F.atoms[b].el === 'C') || E[0] || null;
+}
 function fragWithSite(key) {
   const F = getFrag(key), h = siteOf(F);
   if (h === F.leave) return F;
@@ -458,16 +518,23 @@ function siteSVG(F) {
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
   const k = Math.min((W - 2 * pad) / Math.max(x1 - x0, 1e-3), (H - 2 * pad) / Math.max(y1 - y0, 1e-3));
   const X = p => (W / 2 + (p.x - (x0 + x1) / 2) * k).toFixed(1), Y = p => (H / 2 - (p.y - (y0 + y1) / 2) * k).toFixed(1);
-  const sel = siteOf(F);
+  const fuse = S.fuse, sel = fuse ? -1 : siteOf(F), ed = fuse ? edgeOf(F) : null;
+  const usable = fuse ? C.fusableEdges(F) : [];
   let out = '';
   for (const b of F.bonds) {
     const a = P[b.a], q = P[b.b];
     out += `<line x1="${X(a)}" y1="${Y(a)}" x2="${X(q)}" y2="${Y(q)}" class="${b.o >= 2 ? 'b2' : b.o > 1 ? 'b15' : 'b1'}"/>`;
   }
+  for (const [i, j] of usable) { // clickable edges, drawn under the atoms
+    const a = P[i], q = P[j], on = ed && ((ed[0] === i && ed[1] === j) || (ed[0] === j && ed[1] === i));
+    out += `<g class="es${on ? ' on' : ''}" data-e="${i},${j}" role="button" tabindex="0" aria-label="${esc(F.atoms[i].el + (i + 1) + '–' + F.atoms[j].el + (j + 1))}"><line x1="${X(a)}" y1="${Y(a)}" x2="${X(q)}" y2="${Y(q)}" class="hit"/><line x1="${X(a)}" y1="${Y(a)}" x2="${X(q)}" y2="${Y(q)}" class="ln"/></g>`;
+  }
   const order = F.atoms.map((a, i) => i).sort((i, j) => P[i].z - P[j].z);
   for (const i of order) {
     const a = F.atoms[i], p = P[i];
-    if (a.el === 'H') {
+    if (a.el === 'H' && fuse) {
+      out += `<circle cx="${X(p)}" cy="${Y(p)}" r="5" class="hf"/>`;
+    } else if (a.el === 'H') {
       out += `<g class="hs${i === sel ? ' on' : ''}" data-h="${i}" role="button" tabindex="0" aria-label="H${i + 1}"><circle cx="${X(p)}" cy="${Y(p)}" r="15" class="hit"/><circle cx="${X(p)}" cy="${Y(p)}" r="${i === sel ? 9 : 7}"/></g>`;
     } else {
       const col = C.el(a.el).color;
@@ -477,13 +544,20 @@ function siteSVG(F) {
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="結合位置の選択">${out}</svg>`;
 }
 function siteInfo(F) {
+  if (S.fuse) {
+    const ed = edgeOf(F);
+    if (!ed) return TR('この断片には、両端に H のある辺がないため縮環できません。');
+    return TR`選択中: ${F.atoms[ed[0]].el}–${F.atoms[ed[1]].el} の辺（青）。分子の結合（両端に H のあるもの）をクリックすると、この辺を共有して縮環します。`;
+  }
   if (siteOf(F) < 0) return TR('この断片には H がないため、空いた場所への配置だけができます。');
   const h = siteOf(F), b = F.bonds.find(b => b.a === h || b.b === h), an = b.a === h ? b.b : b.a;
   return TR`選択中: ${F.atoms[an].el} 上の H（青）。図の H をタップして変更できます。`;
 }
 
+function setHint() { $('hint').textContent = S.mode === 'frag' && S.fuse ? TR('結合をクリックで縮環（辺を共有）・空いた場所をクリックで配置') : modeOf(S.mode).hint; }
 function renderCtx() {
   const ctx = $('ctx'), m = S.mode;
+  setHint();
   if (m === 'elem') {
     const pt = PT.map(s => s ? `<button data-el="${s}" aria-pressed="${S.elem === s}" title="${s}">${s}</button>` : '<span></span>').join('')
       + '<span class="gap"></span>' + '<span></span><span></span><span></span>' + LAN.map(s => `<button data-el="${s}" aria-pressed="${S.elem === s}">${s}</button>`).join('');
@@ -499,9 +573,12 @@ function renderCtx() {
     const grp = g => C.FRAGS.filter(f => f.group === g).map(f => `<button data-f="${f.key}" aria-pressed="${S.frag === f.key}">${esc(f.label)}</button>`).join('');
     if (S.frag === 'clip' && !S.clipFrag) S.frag = 'benzene';
     const F = getFrag(S.frag), isRing = F.group === '環' || F.group === 'clip';
+    if (!isRing && S.fuse) S.fuse = false;
     ctx.innerHTML = `${S.clipFrag ? `<h2>コピーした断片</h2><div class="frags"><button data-f="clip" aria-pressed="${S.frag === 'clip'}">${esc(S.clipFrag.label)}</button></div>` : ''}
       <h2>環</h2><div class="frags">${grp('環')}</div>
-      ${isRing ? `<h2>結合する位置</h2><div class="site">${siteSVG(F)}</div><p class="muted" id="siteInfo" style="margin:4px 0 12px">${siteInfo(F)}</p>` : ''}
+      ${isRing ? `<div class="seg two2" id="fuseSeg" style="margin-bottom:10px"><button data-fz="0" aria-pressed="${!S.fuse}">H に付ける</button><button data-fz="1" aria-pressed="${S.fuse}" title="分子の結合と断片の辺を重ね、2 原子を共有させて環をつなぎます（ベンゼン→ナフタレンなど）">辺で縮環</button></div>
+      <h2>${S.fuse ? '共有する辺' : '結合する位置'}</h2><div class="site">${siteSVG(F)}</div><p class="muted" id="siteInfo" style="margin:4px 0 ${S.fuse ? 6 : 12}px">${siteInfo(F)}</p>
+      ${S.fuse ? `<div class="acts" style="margin-bottom:12px"><button class="hb" id="bFuseFlip" ${fuseFlipOk() ? '' : 'disabled'} title="直前の縮環を別の向きでやり直します（非対称な環の向き、飽和環の折れ曲がり方など）">向きを変える</button></div>` : ''}` : ''}
       <h2>置換基</h2><div class="frags">${grp('置換基')}</div>
       <h2>配位子</h2><div class="frags">${grp('配位子')}</div>
       <p class="muted" style="margin:0">分子の H をクリックすると、選んだ環・置換基がその H と置き換わって結合し、ぶつからない向きに自動で回ります。配位子は金属上の H（Zn ポルフィリンの軸位など）をクリックすると、N や O で配位します。空いた場所では画面に正対して置きます。</p>`;
@@ -597,15 +674,17 @@ function updateEditor() {
     $('valOrig').textContent = bi < 0 ? TR('（結合なし）') : '';
   }
 }
-function pickSite(g) { const F = getFrag(S.frag); S.site[F.key] = +g.dataset.h; renderCtx(); }
-$('ctx').addEventListener('keydown', e => { const g = e.target.closest && e.target.closest('[data-h]'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pickSite(g); } });
+function pickSite(g) { const F = getFrag(S.frag); if (g.dataset.e) S.fedge[F.key] = g.dataset.e.split(',').map(Number); else S.site[F.key] = +g.dataset.h; renderCtx(); }
+$('ctx').addEventListener('keydown', e => { const g = e.target.closest && e.target.closest('[data-h],[data-e]'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pickSite(g); } });
 $('ctx').addEventListener('click', e => {
-  const g = e.target.closest('[data-h]'); if (g) { pickSite(g); return; }
+  const g = e.target.closest('[data-h],[data-e]'); if (g) { pickSite(g); return; }
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.act) { e.stopPropagation(); selAction(b.dataset.act); return; }
   if (b.dataset.el) { S.elem = b.dataset.el; S.geom = C.DEFAULT_GEOM[S.elem] || (C.METALS.has(S.elem) ? 'atom' : 'g1'); if (!GEOM_FOR(S.elem).includes(S.geom)) S.geom = 'atom'; renderCtx(); return; }
   if (b.dataset.g) { S.geom = b.dataset.g; renderCtx(); return; }
   if (b.dataset.f) { S.frag = b.dataset.f; renderCtx(); return; }
+  if (b.dataset.fz) { S.fuse = b.dataset.fz === '1'; renderCtx(); msg(S.fuse ? TR('辺で縮環: 分子の結合をクリックしてください') : TR('H に付ける: 分子の H をクリックしてください')); return; }
+  if (b.id === 'bFuseFlip') { fuseFlip(); return; }
   const seg = b.closest('[data-end]');
   if (seg) { S.ends[+seg.dataset.end] = b.dataset.v; seg.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); return; }
   if (b.id === 'bIdeal') {

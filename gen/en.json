@@ -516,5 +516,22 @@
  "出力から座標を取り出して XYZ に変換・表示": "Coordinates from outputs, converted to XYZ and shown in 3D",
  "ほかのツール:": "More tools:",
  "シクロオクタテトラエン": "Cyclooctatetraene",
- "Znフタロシアニン(6配位)": "Zn phthalocyanine (6-coordinate)"
+ "Znフタロシアニン(6配位)": "Zn phthalocyanine (6-coordinate)",
+ "この断片には、両端に H のある辺がないため縮環できません。": "This fragment has no edge with H on both atoms, so it cannot be fused.",
+ "縮環するには、両端の原子に H のある結合をクリックしてください": "To fuse a ring, click a bond whose two atoms both carry H",
+ "（{0} 通りの向きのうち {1} 番目。「向きを変える」で切り替え）": " (orientation {1} of {0}; switch with “Change orientation”)",
+ "縮環しましたが、新しい環が既存の原子に近すぎます（{0} Å）。別の結合を選ぶか Clean を使ってください": "Fused, but the new ring is too close to other atoms ({0} Å). Choose another bond or use Clean",
+ "縮環しました: {0}": "Fused: {0}",
+ "選択中: {0}–{1} の辺（青）。分子の結合（両端に H のあるもの）をクリックすると、この辺を共有して縮環します。": "Selected: the {0}–{1} edge (blue). Click a bond of the molecule (with H on both atoms) to fuse the ring so that it shares this edge.",
+ "共有する辺": "Shared edge",
+ "向きを変える": "Change orientation",
+ "分子の結合と断片の辺を重ね、2 原子を共有させて環をつなぎます（ベンゼン→ナフタレンなど）": "Lay the fragment's edge onto a bond of the molecule so that the two rings share two atoms (benzene → naphthalene, etc.)",
+ "H に付ける": "Replace an H",
+ "辺で縮環": "Fuse on an edge",
+ "辺で縮環: 分子の結合をクリックしてください": "Fuse on an edge: click a bond of the molecule",
+ "H に付ける: 分子の H をクリックしてください": "Replace an H: click an H of the molecule",
+ "フラグメント →「辺で縮環」": "Fragment → “Fuse on an edge”",
+ "分子の結合をクリックすると、選んだ環がその辺を共有してつながる（ベンゼン → ナフタレン、ベンゾチオフェン、テトラリンなど）": "Click a bond of the molecule: the chosen ring is fused so that it shares that edge (benzene → naphthalene, benzothiophene, tetralin, etc.)",
+ "直前の縮環を別の向きでやり直します（非対称な環の向き、飽和環の折れ曲がり方など）": "Redo the last fusion in another orientation (direction of an unsymmetric ring, puckering of a saturated ring, etc.)",
+ "結合をクリックで縮環（辺を共有）・空いた場所をクリックで配置": "Click a bond to fuse a ring onto it (shared edge) · click empty space to place"
 }

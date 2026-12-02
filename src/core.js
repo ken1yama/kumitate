@@ -277,6 +277,98 @@ const Core = (() => {
     return { newAtoms: map.filter(x => x >= 0) };
   }
 
+  // ---------- ring fusion: share an edge ----------
+  // an edge usable for fusion: two bonded non-H atoms that each carry at least one H
+  const hOf = (m, i) => nbrs(m, i).filter(k => m.atoms[k].el === 'H');
+  function fusableEdge(m, i, j) {
+    if (i === j || findBond(m, i, j) < 0) return false;
+    const ok = k => m.atoms[k].el !== 'H' && !GHOST(m.atoms[k].el) && hOf(m, k).length > 0;
+    return ok(i) && ok(j);
+  }
+  function fusableEdges(F) { return F.bonds.filter(b => fusableEdge(F, b.a, b.b)).map(b => [b.a, b.b]); }
+  // local frame of edge i–j: e along the edge, w perpendicular to it pointing away from the rest of the molecule
+  function edgeFrame(m, i, j) {
+    const Pi = m.atoms[i].p, Pj = m.atoms[j].p, M = mul(add(Pi, Pj), 0.5), e = norm(sub(Pj, Pi));
+    const heavy = [...nbrs(m, i).filter(k => k !== j), ...nbrs(m, j).filter(k => k !== i)].filter(k => m.atoms[k].el !== 'H');
+    let w;
+    const perp = v => sub(v, mul(e, dot(v, e)));
+    if (heavy.length) w = mul(perp(sub(heavy.reduce((s, k) => add(s, m.atoms[k].p), [0, 0, 0]).map(x => x / heavy.length), M)), -1);
+    if (!w || len(w) < 1e-3) { const hs = [...hOf(m, i), ...hOf(m, j)]; w = perp(sub(hs.reduce((s, k) => add(s, m.atoms[k].p), [0, 0, 0]).map(x => x / hs.length), M)); }
+    if (len(w) < 1e-3) w = anyPerp(e);
+    w = norm(w);
+    return { M, e, w, n: cross(e, w) };
+  }
+  // Ring fusion: F's edge fa–fb is laid onto m's edge i–j, in the plane of m's ring, on the side away from it.
+  // The shared atoms keep m's elements; F's copies of them and their H are dropped, and each shared atom
+  // keeps min(H in m, H in F) − 1 hydrogens (benzene+benzene → 0, cyclohexane+cyclohexane → 1, as in decalin).
+  // orient = 0..3: bit 0 swaps the ends of F's edge (fa→j), bit 1 mirrors F through the ring plane (puckering of a
+  // saturated ring). The H kept on a shared sp3 atom is the one pointing away from the new ring, so two chairs give trans-decalin
+  function fuseCoords(m, i, j, F, fa, fb, orient) {
+    const T = edgeFrame(m, i, j), S_ = edgeFrame(F, fa, fb);
+    // F's w points away from F's own ring; it must point back into m, i.e. along −T.w
+    const e = orient & 1 ? mul(T.e, -1) : T.e, w = mul(T.w, -1), n = mul(cross(e, w), orient & 2 ? -1 : 1);
+    // orthogonal map taking (S.e, S.w, S.n) to (e, w, n): a rotation, or a rotation + reflection when mirrored
+    const R = [0, 1, 2].map(r => [0, 1, 2].map(c => e[r] * S_.e[c] + w[r] * S_.w[c] + n[r] * S_.n[c]));
+    return F.atoms.map(a => add(mv(R, sub(a.p, S_.M)), T.M));
+  }
+  // fuse ring fragment F onto edge i–j of m; F's edge fa–fb becomes i–j. orient: see fuseCoords; null = try all four and
+  // keep the one with the lowest force-field energy after relaxing the junction (the others are listed in `order`)
+  function fuseFragment(m, i, j, F, fa, fb, orient = null, opts = {}) {
+    if (!fusableEdge(m, i, j)) throw new Error('fuse: the molecule edge needs H on both atoms');
+    if (!fusableEdge(F, fa, fb)) throw new Error('fuse: the fragment edge needs H on both atoms');
+    if (orient === null) {
+      const tries = [0, 1, 2, 3].map(o => { const c = clone(m); const r = fuseOnce(c, i, j, F, fa, fb, o, opts); return { o, c, r, E: r.E }; });
+      // sort by energy and drop orientations that give the same structure (e.g. both ends of a symmetric edge)
+      tries.sort((a, b) => a.E - b.E);
+      const same = (A, B) => A.atoms.every(a => B.atoms.some(b => b.el === a.el && len(sub(a.p, b.p)) < 0.15));
+      const uniq = [];
+      for (const t of tries) if (!uniq.some(u => same(u.c, t.c))) uniq.push(t);
+      const best = uniq[0];
+      m.atoms = best.c.atoms; m.bonds = best.c.bonds;
+      return { ...best.r, orient: best.o, order: uniq.map(u => u.o) };
+    }
+    const r = fuseOnce(m, i, j, F, fa, fb, orient, opts);
+    return { ...r, orient, order: [orient] };
+  }
+  function fuseOnce(m, i, j, F, fa, fb, orient, opts) {
+    const flip = !!(orient & 1);
+    const drop = new Set([fa, fb, ...hOf(F, fa), ...hOf(F, fb)]);
+    const X = fuseCoords(m, i, j, F, fa, fb, orient);
+    const share = flip ? { [fa]: j, [fb]: i } : { [fa]: i, [fb]: j };
+    // H to remove from the shared atoms of m: those pointing most into the new ring
+    const { w } = edgeFrame(m, i, j), rm = [];
+    for (const [s, f] of [[i, flip ? fb : fa], [j, flip ? fa : fb]]) {
+      const hs = hOf(m, s), keep = Math.max(0, Math.min(hs.length, hOf(F, f).length) - 1);
+      hs.sort((x, y) => dot(sub(m.atoms[y].p, m.atoms[s].p), w) - dot(sub(m.atoms[x].p, m.atoms[s].p), w));
+      rm.push(...hs.slice(0, hs.length - keep));
+    }
+    // a hetero atom of F at the shared position replaces a carbon of m (benzene + pyrrole N1–C2 → indolizine)
+    for (const [s, f] of [[i, flip ? fb : fa], [j, flip ? fa : fb]]) if (m.atoms[s].el === 'C' && F.atoms[f].el !== 'C') m.atoms[s].el = F.atoms[f].el;
+    // shared edge: the higher bond order (an aromatic side keeps it aromatic, e.g. tetralin)
+    const bm = m.bonds[findBond(m, i, j)], bf = F.bonds[findBond(F, fa, fb)];
+    bm.o = Math.max(bm.o, bf.o);
+    const map = [], base = m.atoms.length; let k = 0;
+    F.atoms.forEach((a, q) => { if (drop.has(q)) { map[q] = share[q] ?? -1; return; } map[q] = base + k++; m.atoms.push({ el: a.el, p: X[q] }); });
+    for (const b of F.bonds) {
+      if ((b.a === fa && b.b === fb) || (b.a === fb && b.b === fa)) continue;
+      const a = map[b.a], c = map[b.b];
+      if (a >= 0 && c >= 0) m.bonds.push({ a, b: c, o: b.o });
+    }
+    let added = map.filter(x => x >= base);
+    const idx = deleteAtoms(m, rm);
+    added = added.map(x => idx[x]);
+    const ii = idx[i], jj = idx[j];
+    let E = 0;
+    if (opts.clean !== false) { // relax only the new ring, the shared atoms and their H
+      const mov = [...new Set([...added, ii, jj, ...hOf(m, ii), ...hOf(m, jj)])];
+      E = clean(m, mov).E;
+    }
+    let minD = Infinity;
+    const near = new Set([...added, ii, jj]);
+    for (const a of added) m.atoms.forEach((b, q) => { if (!near.has(q) && !nbrs(m, a).includes(q)) minD = Math.min(minD, len(sub(m.atoms[a].p, b.p))); });
+    return { newAtoms: added, shared: [ii, jj], removedH: rm.length + drop.size - 2, minDist: minD, E };
+  }
+
   // ---------- copy / paste ----------
   // copy the selected atoms; bonds cut by the selection are capped with H (these become attach sites)
   function extractFragment(m, idxs, cap = true) {
@@ -1527,7 +1619,7 @@ const Core = (() => {
     GHOST, centroid, ringNormal, addAtomAt, rings, nicsFrame, nicsScanPoints, nicsLinePoints, nicsGridPoints,
     clone, empty, nbrs, adj, findBond, setBondOrder, perceiveBonds, deleteAtoms, formula,
     dist, angle, dihedral, side, setDistance, setAngle, setDihedral,
-    placeFragment, attachFragment, extractFragment, insertFragment, component, branch, cutAndCap, addHydrogens, removeHydrogens, rehydrogenate,
+    placeFragment, attachFragment, fusableEdge, fusableEdges, fuseFragment, extractFragment, insertFragment, component, branch, cutAndCap, addHydrogens, removeHydrogens, rehydrogenate,
     parseGjf, parseXYZ, parseLog, parseMol, parseAuto, writeGjf, writeXYZ, writeMol, defaultMeta, hasConn, setConn,
     analyze, symmetrize, expectedOrder, jacobi, clean, cleanStart, buildFF, _eg: ffEnergyGrad,
   };

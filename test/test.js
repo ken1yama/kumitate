@@ -88,4 +88,26 @@ ok(C.parseXYZ(C.writeXYZ(fr('furan'))).mol.atoms.length === 9, 'xyz roundtrip');
 ok(C.parseMol(C.writeMol(fr('furan'))).mol.bonds.length === 9, 'mol roundtrip');
 const log = ` %chk=x\n ----------\n # opt b3lyp/6-31g(d)\n ----------\n Charge =  1 Multiplicity = 2\n                          Input orientation:\n ---------------------------------------------------------------------\n Center     Atomic      Atomic             Coordinates (Angstroms)\n Number     Number       Type             X           Y           Z\n ---------------------------------------------------------------------\n      1          8           0        0.000000    0.000000    0.119\n      2          1           0        0.000000    0.757    -0.477\n      3          1           0        0.000000   -0.757    -0.477\n ---------------------------------------------------------------------\n`;
 const lg = C.parseLog(log); ok(lg.mol.atoms.length === 3 && lg.meta.charge === 1 && lg.meta.mult === 2 && /b3lyp/.test(lg.meta.route), 'log parse ' + JSON.stringify(lg.meta));
+// ring fusion on a shared edge
+{
+  const fuse = (base, k, pickEdge) => {
+    const m = fr(base), F = C.fragByKey(k), E = C.fusableEdges(F), e = pickEdge ? E.find(x => pickEdge(F, x)) : E[0];
+    const be = C.fusableEdges(m)[0]; const r = C.fuseFragment(m, be[0], be[1], F, e[0], e[1]);
+    return { m, r, f: C.formula(m), pg: C.analyze(m, 0.1).pg };
+  };
+  const CC = (F, [a, b]) => F.atoms[a].el === 'C' && F.atoms[b].el === 'C';
+  const nearS = (F, [a, b]) => CC(F, [a, b]) && [a, b].some(x => C.nbrs(F, x).some(k => F.atoms[k].el === 'S'));
+  const farS = (F, [a, b]) => CC(F, [a, b]) && ![a, b].some(x => C.nbrs(F, x).some(k => F.atoms[k].el === 'S'));
+  let x = fuse('benzene', 'benzene'); ok(x.f === 'C10H8' && x.pg === 'D2h', `fuse: naphthalene ${x.f} ${x.pg}`);
+  x = fuse('naphthalene', 'benzene'); ok(x.f === 'C14H10' && x.pg === 'D2h', `fuse: naphthalene + benzene ${x.f} ${x.pg}`);
+  x = fuse('benzene', 'thiophene', nearS); ok(x.f === 'C8H6S' && x.pg === 'Cs', `fuse: benzo[b]thiophene ${x.f} ${x.pg}`);
+  x = fuse('benzene', 'thiophene', farS); ok(x.f === 'C8H6S' && x.pg === 'C2v', `fuse: benzo[c]thiophene ${x.f} ${x.pg}`);
+  x = fuse('benzene', 'pyrrole', (F, [a, b]) => [a, b].some(i => F.atoms[i].el === 'N'));
+  { const N = x.m.atoms.findIndex(a => a.el === 'N'); ok(x.f === 'C8H7N' && C.nbrs(x.m, N).length === 3 && C.nbrs(x.m, N).every(k => x.m.atoms[k].el === 'C'), `fuse: indolizine (N at the fusion) ${x.f}`); }
+  x = fuse('benzene', 'cyclohexane'); ok(x.f === 'C10H12' && x.m.bonds.filter(b => b.o === 1.5).length === 6, `fuse: tetralin ${x.f}, aromatic ring kept`);
+  x = fuse('cyclohexane', 'cyclohexane'); { const [i, j] = x.r.shared, hi = C.nbrs(x.m, i).find(k => x.m.atoms[k].el === 'H'), hj = C.nbrs(x.m, j).find(k => x.m.atoms[k].el === 'H');
+    ok(x.f === 'C10H18' && Math.abs(C.dihedral(x.m, hi, i, j, hj)) > 150 && x.r.order.length === 2, `fuse: trans-decalin ${x.f}, ${x.r.order.length} orientations`); }
+  x = fuse('porphine', 'benzene'); ok(x.f === 'C24H16N4Zn' && x.pg === 'C2v', `fuse: benzoporphyrin ${x.f} ${x.pg}`);
+  { const m = fr('benzene'); let err = ''; try { const h = m.atoms.findIndex(a => a.el === 'H'); C.fuseFragment(m, h, C.nbrs(m, h)[0], C.fragByKey('benzene'), 0, 1); } catch (e) { err = e.message; } ok(/needs H/.test(err), 'fuse: C–H is not a fusable edge'); }
+}
 console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED');
