@@ -412,6 +412,8 @@ function setTab(t) {
   if (t === 'nics') updateNics();
   $('side').scrollTop = 0;
 }
+// the tool row in the Edit tab sticks just under the tab bar
+new ResizeObserver(() => $('side').style.setProperty('--tabsH', $('tabs').offsetHeight + 'px')).observe($('tabs'));
 $('tabs').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) setTab(b.dataset.t); });
 $('tabs').addEventListener('keydown', e => {
   if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
@@ -427,7 +429,7 @@ $('side').addEventListener('click', e => {
 });
 function updateTools() {
   const n = S.sel.length;
-  document.querySelectorAll('.tabp:not(#ctx) [data-need]').forEach(b => { b.disabled = n < +b.dataset.need; });
+  document.querySelectorAll('.tabp:not([data-t=edit]) [data-need]').forEach(b => { b.disabled = n < +b.dataset.need; });
   if (S.tab === 'nics') updateNics();
 }
 

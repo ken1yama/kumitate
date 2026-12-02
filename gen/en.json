@@ -506,5 +506,6 @@
  "）で計算します。": ").",
  "{0} × {1} = {2} 点。分子が厳密には対称ではないため減らせません（最大 {3} Å のずれ）。先に「対称性」タブで対称化してください": "{0} × {1} = {2} points. The molecule is not exactly symmetric (deviation up to {3} Å), so the points cannot be reduced. Symmetrize it on the Symm. tab first",
  "{0} 点は多すぎます（上限 20000）。間隔を広げてください": "{0} points is too many (max. 20000). Use a larger spacing",
- "。点が多いと NMR 計算が重くなります": ". Many points make the NMR job heavy"
+ "。点が多いと NMR 計算が重くなります": ". Many points make the NMR job heavy",
+ "ツール": "Tools"
 }

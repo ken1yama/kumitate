@@ -52,7 +52,8 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI","Noto Sans JP","Hiragino Sans",Meiryo,sans-serif;overflow:hidden}
 button,select,input,textarea{font:inherit;color:inherit}
-.app{display:grid;grid-template-columns:76px minmax(0,1fr) clamp(330px,25vw,400px);grid-template-rows:48px minmax(0,1fr) 30px;height:100vh;height:100dvh}
+.app{display:grid;grid-template-columns:minmax(0,1fr) clamp(350px,27vw,420px);grid-template-rows:48px minmax(0,1fr) 30px;grid-template-areas:'h h' 's p' 'f f';height:100vh;height:100dvh}
+header{grid-area:h}main.stage{grid-area:s}aside{grid-area:p}footer{grid-area:f}
 header{grid-column:1/-1;display:flex;align-items:center;gap:6px;padding:0 10px;background:var(--card);border-bottom:1px solid var(--line);overflow-x:auto}
 header>*{flex:none}
 header h1{font-size:15px;font-weight:650;margin:0 12px 0 4px;white-space:nowrap;letter-spacing:.01em}
@@ -64,9 +65,10 @@ header h1 span{color:var(--mute);font-weight:500;margin-left:6px}
 .hb:disabled{opacity:.4;cursor:default}
 select.hb{padding-right:6px}
 label.chk{display:flex;align-items:center;gap:4px;white-space:nowrap;flex:none;font-size:13px;color:var(--mute)}
-nav.rail{background:var(--card);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:4px;padding:8px 6px;overflow-y:auto}
-.tool{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 2px;border:1px solid transparent;border-radius:9px;background:none;cursor:pointer;font-size:11.5px;color:var(--mute)}
-.tool svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+/* the tools drive only the Edit tab, so they sit at its top, kept in view under the tab bar */
+nav.rail{position:sticky;top:var(--tabsH,41px);z-index:1;display:flex;justify-content:space-between;gap:0;margin:-12px -14px 12px;padding:6px 6px;background:var(--card);border-bottom:1px solid var(--line)}
+.tool{flex:0 1 auto;display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 5px;border:1px solid transparent;border-radius:8px;background:none;cursor:pointer;font-size:10.5px;line-height:1.2;color:var(--mute);white-space:nowrap;min-width:34px}
+.tool svg{width:22px;height:22px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .tool:hover{color:var(--ink);background:var(--acc2)}
 .tool[aria-pressed=true]{color:var(--acc);background:var(--acc2);border-color:var(--acc)}
 .stage{position:relative;background:var(--stage);overflow:hidden;touch-action:none}
@@ -191,14 +193,13 @@ footer b{color:var(--ink);font-weight:600}
 .primary{background:var(--acc)!important;border-color:var(--acc)!important;color:#fff}
 @media(max-width:900px){
   body{overflow:auto}
-  .app{grid-template-columns:minmax(0,1fr);grid-template-rows:48px auto 62vh auto auto;height:auto}
-  nav.rail{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}
-  .tool{min-width:62px}
-  aside{border-left:0;border-top:1px solid var(--line)}
+  .app{grid-template-columns:minmax(0,1fr);grid-template-rows:48px 62vh auto auto;grid-template-areas:'h' 's' 'p' 'f';height:auto}
+  nav.rail{position:static}
+  aside{border-left:0}
   header h1 span{display:none}
   header{flex-wrap:wrap;overflow:visible;padding:6px 8px;gap:5px}
   header .sep{display:none}
-  .app{grid-template-rows:auto auto 62vh auto auto}
+  .app{grid-template-rows:auto 62vh auto auto}
   .hb{height:32px;padding:0 9px}
   .tabs{position:static}
   footer{flex-wrap:wrap;gap:4px 12px;padding:6px 12px;white-space:normal}
@@ -228,7 +229,6 @@ footer b{color:var(--ink);font-weight:600}
     <button class="hb" id="bLang" data-noi18n title="Language: English / 日本語">English</button>
     <button class="hb" id="bHelp" title="操作とショートカットの一覧 (?)">?</button>
   </header>
-  <nav class="rail" id="rail"></nav>
   <main class="stage" id="vp"><div id="labels"></div>
     <div class="vbar" id="vbar">
       <select id="style" title="表示スタイル"><option value="bs">ボール＆スティック</option><option value="st">チューブ</option><option value="sf">空間充填</option></select>
@@ -250,7 +250,7 @@ footer b{color:var(--ink);font-weight:600}
     <div class="tabs" role="tablist" id="tabs">
       <button role="tab" data-t="edit" title="選んでいるツールの設定">編集</button><button role="tab" data-t="sym" data-en="Symm." title="点群の判定・対称化・標準配向">対称性</button><button role="tab" data-t="xf" title="回転・反転・原点合わせ・複製">座標</button><button role="tab" data-t="nics" title="NICS 用のゴースト原子（1 点・scan・2D グリッド）">NICS</button><button role="tab" data-t="frz" data-en="Freeze" title="構造最適化で動かさない原子（-1 フラグ）">固定</button><button role="tab" data-t="gau" title="Gaussian 入力の設定（保存時に使用）">入力</button>
     </div>
-    <section class="tabp" data-t="edit" id="ctx"></section>
+    <section class="tabp" data-t="edit" id="editTab"><nav class="rail" id="rail" aria-label="ツール"></nav><div id="ctx"></div></section>
     <section class="tabp" data-t="sym" hidden>
       <h2>点群</h2>
       <div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:8px">
