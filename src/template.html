@@ -204,6 +204,11 @@ footer{grid-column:1/-1;display:flex;align-items:center;gap:16px;padding:0 12px;
 footer b{color:var(--ink);font-weight:600}
 #msg{margin-left:auto;overflow:hidden;text-overflow:ellipsis}
 #msg.warn{color:var(--warn)}
+.mv{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:6px 8px}
+.mv .vec,.mv .ab{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.mv .ab{grid-template-columns:1fr 1fr}
+.mv .vec[hidden],.mv .ab[hidden]{display:none}
+.mv .field{margin:0}.mv select{width:100%;min-width:0}
+.mvn{display:inline-flex;align-items:center;gap:6px}.mvn label{font-size:12.5px;color:var(--mute)}.mvn input{width:4.2em;border:1px solid var(--line);border-radius:7px;padding:6px 6px;background:var(--bg);color:var(--ink);font:13px ui-monospace,Consolas,monospace}
 .modal{position:fixed;inset:0;background:#0007;display:none;place-items:center;z-index:10;padding:16px}
 .modal.open{display:grid}
 .modal .box{background:var(--card);border-radius:12px;width:min(720px,100%);max-height:90vh;display:flex;flex-direction:column;padding:16px;gap:10px;box-shadow:0 20px 60px #0006}
@@ -302,8 +307,24 @@ footer b{color:var(--ink);font-weight:600}
         <button class="hb" data-x="axz" title="選択モードで 2 原子を 1→2 の順に選ぶと、1 を原点、2 を +Z 軸上に置く">選択 1→2 を +Z 軸に</button>
         <button class="hb" data-act="toxy" data-need="3" title="選んだ原子（3 個以上）の最小二乗平面を XY 面に、重心を原点に移す（法線が Z）">選択の面を XY 面に</button>
       </div>
-      <h3>複製</h3>
-      <div class="acts"><button class="hb" id="bRep" title="表示中の全体（選択モードで原子を選んでいれば選択部分）を、ずらしながら指定した数だけ複製">ずらして複製…</button></div>
+      <h3>移動・回転・複製</h3>
+      <div class="muted" id="mvTarget" style="margin-bottom:6px"></div>
+      <div class="mv">
+        <label class="field">ずらす方向<select class="hb" id="mvDir"><option value="n">対象の面の法線</option><option value="l">対象の面内の長軸</option><option value="s">対象の面内の短軸</option><option value="x">X 軸</option><option value="y">Y 軸</option><option value="z">Z 軸</option><option value="ab">原子 a → b</option><option value="sx">画面の横（→）</option><option value="sy">画面の縦（↑）</option><option value="sz">視線（画面の奥 → 手前）</option><option value="v">ベクトル</option></select></label>
+        <label class="field">距離 (Å)<input id="mvDist" type="number" step="0.1" value="3.4"></label>
+        <div class="vec" id="mvDirVec" hidden><label class="field">dx<input id="mvDx" type="number" step="0.1" value="1"></label><label class="field">dy<input id="mvDy" type="number" step="0.1" value="0"></label><label class="field">dz<input id="mvDz" type="number" step="0.1" value="0"></label></div>
+        <label class="field">回転軸<select class="hb" id="mvAxis"><option value="n">対象の面の法線</option><option value="l">対象の面内の長軸</option><option value="s">対象の面内の短軸</option><option value="x">X 軸</option><option value="y">Y 軸</option><option value="z">Z 軸</option><option value="ab">原子 a → b</option><option value="sx">画面の横（→）</option><option value="sy">画面の縦（↑）</option><option value="sz">視線（画面の奥 → 手前）</option><option value="v">ベクトル</option></select></label>
+        <label class="field">角度 (°)<input id="mvAng" type="number" step="5" value="0"></label>
+        <div class="vec" id="mvAxVec" hidden><label class="field">ax<input id="mvAx" type="number" step="0.1" value="0"></label><label class="field">ay<input id="mvAy" type="number" step="0.1" value="0"></label><label class="field">az<input id="mvAz" type="number" step="0.1" value="1"></label></div>
+        <label class="field">回転の中心<select class="hb" id="mvCen"><option value="g">対象の重心</option><option value="o">原点</option><option value="a">原子 a</option></select></label>
+        <div class="ab" id="mvAB" hidden><label class="field">原子 a<input id="mvA" type="number" step="1" min="1"></label><label class="field">原子 b<input id="mvB" type="number" step="1" min="1"></label></div>
+      </div>
+      <div class="muted" id="mvGuide" style="margin:6px 0"></div>
+      <div class="acts">
+        <button class="hb primary" id="bMove" title="対象を回してから、ずらす（Ctrl+Z で戻せます）">移動・回転</button>
+        <span class="mvn"><button class="hb" id="bRep" title="k 個目を k×角度 回して k×距離 ずらしたコピーを作る">複製</button><label>× <input id="mvN" type="number" step="1" min="1" max="50" value="1"></label></span>
+      </div>
+      <p class="muted" style="margin:4px 0 0">対象は選択ツールで選んだ原子（なければ全体）。回転は右ねじの向き、角度・距離はマイナスで逆向き。画面には回転軸（橙）とずらす向き（緑）が出ます。</p>
     </section>
     <section class="tabp" data-t="nics" id="nics" hidden>
       <h2>NICS（ゴースト原子 Bq）</h2>
@@ -435,22 +456,6 @@ footer b{color:var(--ink);font-weight:600}
     <select class="hb" id="skMode"><option value="replace">今の構造と置き換え</option><option value="add">今の構造に追加</option></select>
   </div>
   <div class="row"><span class="muted" id="skStatus" style="margin-right:auto"></span><button class="hb" id="skStop" hidden>中止</button><button class="hb" id="skClose">閉じる</button><button class="hb primary" id="skGo">3D を生成</button></div>
-</div></div>
-<div class="modal" id="repDlg"><div class="box" style="width:min(460px,100%)">
-  <h2 style="margin:0;font-size:15px">ずらして複製</h2>
-  <div class="muted" id="repTarget"></div>
-  <label class="field">ずらす方向<select class="hb" id="repDir">
-    <option value="n">対象の平面の法線（面を重ねる）</option><option value="x">X 軸</option><option value="y">Y 軸</option><option value="z">Z 軸</option><option value="v">任意のベクトル</option></select></label>
-  <div class="two" id="repVecRow" style="grid-template-columns:repeat(3,minmax(0,1fr));display:none">
-    <label class="field">dx<input id="repVx" type="number" step="0.1" value="1"></label><label class="field">dy<input id="repVy" type="number" step="0.1" value="0"></label><label class="field">dz<input id="repVz" type="number" step="0.1" value="0"></label>
-  </div>
-  <div class="two" style="grid-template-columns:repeat(3,minmax(0,1fr))">
-    <label class="field">距離 (Å)<input id="repDist" type="number" step="0.1" value="3.4"></label>
-    <label class="field">個数<input id="repN" type="number" step="1" min="1" max="50" value="1"></label>
-    <label class="field">回転 (°/個)<input id="repRot" type="number" step="5" value="0"></label>
-  </div>
-  <div class="muted">距離は 1 つずらすごとの間隔です（マイナスで逆向き）。回転はずらす方向を軸に、対象の重心まわりに回します。</div>
-  <div class="row"><span class="muted" id="repNote" style="margin-right:auto"></span><button class="hb" id="repCancel">キャンセル</button><button class="hb primary" id="repOk">複製</button></div>
 </div></div>
 <script type="text/plain" id="oclsrc">/*OCL*/</script>
 <script type="application/json" id="oclres">/*OCLRES*/</script>

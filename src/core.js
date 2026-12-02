@@ -1514,19 +1514,36 @@ const Core = (() => {
     return { pg, center: c };
   }
   // array copy: n copies of the atoms idxs, copy k shifted by k*vec and rotated k*angle about the axis vec through the centroid
-  function replicate(m, idxs, vec, n, angleDeg = 0) {
+  // rigid motion of the atoms idxs: rotate by angleDeg about the axis (unit vector) through center, then shift by vec
+  function moveAtoms(m, idxs, vec = [0, 0, 0], angleDeg = 0, axis = [0, 0, 1], center = [0, 0, 0]) {
+    const th = angleDeg * Math.PI / 180;
+    for (const i of new Set(idxs)) { const a = m.atoms[i]; a.p = add(th ? rotAxis(a.p, center, axis, th) : a.p, vec); }
+  }
+  // n copies of the atoms idxs; copy k is rotated by k·angleDeg about axis through center, then shifted by k·vec.
+  // Without an axis the rotation is about the direction of vec through the centroid (stacked, twisted copies).
+  function replicate(m, idxs, vec, n, angleDeg = 0, axis = null, center = null) {
     const F = extractFragment(m, idxs, false);
     const fz = [...new Set(idxs)].sort((a, b) => a - b).map(i => !!m.atoms[i].fz);
-    const c = centroid(m, idxs), L = len(vec), u = L > 1e-9 ? mul(vec, 1 / L) : [0, 0, 1];
+    const L = len(vec), u = axis || (L > 1e-9 ? mul(vec, 1 / L) : [0, 0, 1]), c = center || centroid(m, idxs);
     const added = [];
     for (let k = 1; k <= n; k++) {
       const th = k * angleDeg * Math.PI / 180, sh = mul(vec, k);
-      const G = { atoms: F.atoms.map(a => ({ el: a.el, p: add(rotAxis(a.p, c, u, th), sh) })), bonds: F.bonds };
+      const G = { atoms: F.atoms.map(a => ({ el: a.el, p: add(th ? rotAxis(a.p, c, u, th) : a.p, sh) })), bonds: F.bonds };
       const ids = insertFragment(m, G);
       ids.forEach((id, q) => { if (fz[q]) m.atoms[id].fz = 1; });
       added.push(...ids);
     }
     return added;
+  }
+  // principal axes of a set of atoms (heavy atoms when there are at least 3): normal (least spread), short and long
+  // in-plane axes; each sign fixed so that its largest component is positive
+  function principalAxes(m, idxs) {
+    const heavy = idxs.filter(i => m.atoms[i].el !== 'H' && !GHOST(m.atoms[i].el)), use = heavy.length >= 3 ? heavy : idxs;
+    const c = centroid(m, use), A = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+    for (const i of use) { const d = sub(m.atoms[i].p, c); for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) A[a][b] += d[a] * d[b]; }
+    const { vals, vecs } = jacobi(A);
+    const fix = v => { const k = [0, 1, 2].reduce((x, y) => Math.abs(v[y]) > Math.abs(v[x]) + 1e-9 ? y : x, 0); return v[k] < 0 ? mul(v, -1) : v; };
+    return { normal: fix(vecs[0]), short: fix(vecs[1]), long: fix(vecs[2]), vals, n: use.length };
   }
   // freeze flags (Gaussian Cartesian freeze code -1)
   function setFrozen(m, idxs, on) { idxs.forEach(i => { if (on) m.atoms[i].fz = 1; else delete m.atoms[i].fz; }); }
@@ -1613,7 +1630,7 @@ const Core = (() => {
   }
 
   return {
-    standardOrient, planeToXY, alignPlaneXY, nicsGridSym, transform, XFORM, alignToZ, setFrozen, freezeHeavy, replicate,
+    standardOrient, planeToXY, alignPlaneXY, nicsGridSym, transform, XFORM, alignToZ, setFrozen, freezeHeavy, replicate, moveAtoms, principalAxes,
     ELEM, el, idealBond, VALENCE, METALS, GEOMS, DEFAULT_GEOM, FRAGS, fragByKey, elementFragment,
     vec: { add, sub, mul, dot, cross, len, norm, rotAxis, rotMat, mv, mm, mT, alignMat, anyPerp },
     GHOST, centroid, ringNormal, addAtomAt, rings, nicsFrame, nicsScanPoints, nicsLinePoints, nicsGridPoints,

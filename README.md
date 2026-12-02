@@ -24,7 +24,7 @@ To use it offline, download [`index.html`](index.html) and open it in Chrome, Ed
   - Rotate, invert or mirror the molecule.
   - Move the origin to the centroid.
   - Align two atoms along Z, or fit a least-squares plane to XY.
-  - Make copies of the molecule.
+  - Move, rotate or copy the selected part by numbers: shift by a distance and/or rotate by an angle about an axis (X/Y/Z, the part's plane normal or long/short in-plane axis, two atoms, the screen axes or any vector), for example to stack a dimer 3.4 Å apart and twist it. Copies can be stepped (k-th copy rotated k × angle and shifted k × distance).
 - **NICS:** place ghost atoms (Bq) for NICS calculations.
   - Single points: NICS(0), NICS(±1) and all rings.
   - NICS-Z scans and NICS-XY scans.
@@ -109,7 +109,7 @@ The built file includes three.js (MIT) and OpenChemLib (BSD-3-Clause); see [THIR
   - 回転・反転・鏡映。
   - 重心を原点に合わせる。
   - 2 原子を Z 軸に、最小二乗平面を XY 面に合わせる。
-  - 複製。
+  - 選択した部分を数値で移動・回転・複製する。距離と、軸（X/Y/Z、面の法線・面内の長軸と短軸、2 原子、画面の軸、任意のベクトル）まわりの角度を指定します（二量体を 3.4 Å 離して重ね、ねじる、など）。複製は k 個目を k × 角度回して k × 距離ずらします。
 - **NICS:** NICS 計算用のゴースト原子（Bq）を置きます。
   - 1 点：NICS(0)、NICS(±1)、全環。
   - NICS-Z scan と NICS-XY scan。

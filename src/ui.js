@@ -135,6 +135,7 @@ function build() {
   hover.visible = false;
   needs = true;
   updateInfo(); updateEditor(); scheduleSym(); updateUndoBtns(); updateTools();
+  mvGuideObjs = []; if (S.tab === 'xf') mvRefresh();
 }
 
 // ---------- labels ----------
@@ -252,6 +253,8 @@ const endPtr = e => {
   if (drag && drag.box) rubber.style.display = 'none';
   if (drag && !drag.moved && !wasPinch && e.type === 'pointerup') click(e);
   if (!ptrs.size) drag = null;
+  // the view turned: screen axes in the move/rotate panel changed
+  if (S.tab === 'xf' && [$('mvDir').value, $('mvAxis').value].some(v => /^s[xyz]$/.test(v))) mvRefresh();
 };
 function screenOf(i) { const v = new THREE.Vector3(...S.mol.atoms[i].p); molG.localToWorld(v); v.project(camera); const r = renderer.domElement.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; }
 vp.addEventListener('pointerup', endPtr); vp.addEventListener('pointercancel', endPtr);
@@ -467,6 +470,7 @@ function setTab(t) {
   document.querySelectorAll('.tabp').forEach(p => { p.hidden = p.dataset.t !== t; });
   try { localStorage.setItem('kumitate.tab', t); } catch (e) {}
   if (t === 'nics') updateNics();
+  mvRefresh();
   $('side').scrollTop = 0;
 }
 // the tool row in the Edit tab sticks just under the tab bar
@@ -746,29 +750,96 @@ $('xform').addEventListener('click', e => {
   pushUndo(); C.transform(S.mol, C.XFORM[k]); build();
   msg({ inv: TR('原点で反転しました（鏡像体）'), mxy: TR('XY 面で鏡映しました（鏡像体）'), myz: TR('YZ 面で鏡映しました（鏡像体）'), mxz: TR('XZ 面で鏡映しました（鏡像体）') }[k] || TR`${b.textContent} 回転しました`);
 });
-// ---------- array copy ----------
-function repTargetIdx() { return S.mode === 'view' && S.sel.length ? S.sel.slice() : S.mol.atoms.map((a, i) => i); }
-$('bRep').onclick = () => {
-  if (!S.mol.atoms.length) return;
-  const idx = repTargetIdx();
-  $('repTarget').textContent = S.mode === 'view' && S.sel.length ? TR`対象: 選択中の ${idx.length} 原子（${C.formula({ atoms: idx.map(i => S.mol.atoms[i]) })}）` : TR`対象: 表示中の全体 ${idx.length} 原子（${C.formula(S.mol)}）`;
-  $('repNote').textContent = ''; $('repDlg').classList.add('open');
+// ---------- move / rotate / copy (Coordinates tab) ----------
+function mvTargetIdx() { return S.mode === 'view' && S.sel.length ? S.sel.slice() : S.mol.atoms.map((a, i) => i); }
+function mvNum(id) { const v = parseFloat($(id).value); return Number.isFinite(v) ? v : 0; }
+// atoms a and b (1-based inputs); filled from the first two selected atoms when empty
+function mvAtoms() {
+  const n = S.mol.atoms.length, a = Math.round(mvNum('mvA')) - 1, b = Math.round(mvNum('mvB')) - 1;
+  return { a: a >= 0 && a < n ? a : -1, b: b >= 0 && b < n ? b : -1 };
+}
+// unit vector for a direction / axis choice; returns { u } or { err }
+function mvVector(kind, idx, vecIds) {
+  const P = S.mol.atoms;
+  if (kind === 'x') return { u: [1, 0, 0] }; if (kind === 'y') return { u: [0, 1, 0] }; if (kind === 'z') return { u: [0, 0, 1] };
+  if (kind === 'sx' || kind === 'sy' || kind === 'sz') { const R = viewRot(); return { u: V.norm(V.mv(R, kind === 'sx' ? [1, 0, 0] : kind === 'sy' ? [0, 1, 0] : [0, 0, 1])) }; }
+  if (kind === 'v') { const u = vecIds.map(mvNum); return V.len(u) < 1e-9 ? { err: TR('ベクトルが 0 です') } : { u: V.norm(u) }; }
+  if (kind === 'ab') {
+    const { a, b } = mvAtoms();
+    if (a < 0 || b < 0 || a === b) return { err: TR('原子 a と b の番号を入れてください（「番号」にチェックで表示）') };
+    const d = V.sub(P[b].p, P[a].p); return V.len(d) < 1e-6 ? { err: TR('原子 a と b が重なっています') } : { u: V.norm(d) };
+  }
+  if (idx.length < 2) return { err: TR('対象の原子が少なすぎて軸を決められません') };
+  const ax = C.principalAxes(S.mol, idx);
+  if (kind === 'n' && ax.n < 3) return { err: TR('面の法線には 3 原子以上が必要です') };
+  return { u: kind === 'n' ? ax.normal : kind === 'l' ? ax.long : ax.short };
+}
+// everything the buttons and the guide need, or { err }
+function mvPlan() {
+  if (!S.mol.atoms.length) return { err: TR('原子がありません') };
+  const idx = mvTargetIdx(), dist = mvNum('mvDist'), ang = mvNum('mvAng');
+  const out = { idx, dist, ang, vec: [0, 0, 0], axis: null, center: C.centroid(S.mol, idx) };
+  if (dist) { const r = mvVector($('mvDir').value, idx, ['mvDx', 'mvDy', 'mvDz']); if (r.err) return r; out.dir = r.u; out.vec = V.mul(r.u, dist); }
+  if (ang) {
+    const k = $('mvAxis').value, r = mvVector(k, idx, ['mvAx', 'mvAy', 'mvAz']); if (r.err) return r; out.axis = r.u;
+    const cen = k === 'ab' ? 'a' : $('mvCen').value;
+    if (cen === 'o') out.center = [0, 0, 0];
+    else if (cen === 'a') { const { a } = mvAtoms(); if (a < 0) return { err: TR('原子 a の番号を入れてください（「番号」にチェックで表示）') }; out.center = S.mol.atoms[a].p.slice(); }
+  }
+  return out;
+}
+function fmtV(u) { return '(' + u.map(x => (Math.abs(x) < 5e-4 ? 0 : x).toFixed(3)).join(', ') + ')'; }
+function mvRefresh() {
+  const used = k => $('mvDir').value === k || $('mvAxis').value === k;
+  $('mvDirVec').hidden = $('mvDir').value !== 'v'; $('mvAxVec').hidden = $('mvAxis').value !== 'v';
+  $('mvAB').hidden = !used('ab') && $('mvCen').value !== 'a';
+  $('mvCen').disabled = $('mvAxis').value === 'ab';
+  if (!$('mvAB').hidden && !$('mvA').value && S.sel.length >= 2) { $('mvA').value = S.sel[0] + 1; $('mvB').value = S.sel[1] + 1; }
+  const idx = mvTargetIdx();
+  $('mvTarget').textContent = !S.mol.atoms.length ? '' : S.mode === 'view' && S.sel.length ? TR`対象: 選択中の ${idx.length} 原子（${C.formula({ atoms: idx.map(i => S.mol.atoms[i]) })}）` : TR`対象: 全体 ${idx.length} 原子（${C.formula(S.mol)}）`;
+  const p = S.mol.atoms.length ? mvPlan() : null;
+  $('mvGuide').textContent = !p ? '' : p.err ? p.err : [p.dist ? TR`ずらす向き ${fmtV(p.dir)}` : '', p.ang ? TR`回転軸 ${fmtV(p.axis)}・中心 ${fmtV(p.center)}` : ''].filter(Boolean).join(' / ') || TR('距離と角度がどちらも 0 です');
+  $('mvGuide').className = 'muted' + (p && p.err ? ' warnt' : '');
+  drawMvGuide(p);
+}
+// orange line = rotation axis, green arrow = shift; shown only while the Coordinates tab is open
+var mvGuideObjs = [];   // var: build() may run before this line
+function drawMvGuide(p) {
+  for (const o of mvGuideObjs) molG.remove(o); mvGuideObjs = [];
+  if (S.tab !== 'xf' || !p || p.err) { needs = true; return; }
+  const P = S.mol.atoms, c0 = C.centroid(S.mol, p.idx), ext = Math.max(2, ...p.idx.map(i => V.len(V.sub(P[i].p, c0)))) + 1.5;
+  const add = (o) => { o.userData = { overlay: true, guide: true }; o.renderOrder = 5; molG.add(o); mvGuideObjs.push(o); };
+  const line = (a, b, col) => { const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...a), new THREE.Vector3(...b)]); add(new THREE.Line(g, new THREE.LineBasicMaterial({ color: col, depthTest: false, transparent: true }))); };
+  if (p.axis) {
+    const cc = V.add(p.center, V.mul(p.axis, V.dot(V.sub(c0, p.center), p.axis))); // point of the axis next to the target
+    line(V.sub(cc, V.mul(p.axis, ext)), V.add(cc, V.mul(p.axis, ext)), 0xff9a3c);
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.45, 16), new THREE.MeshBasicMaterial({ color: 0xff9a3c, depthTest: false, transparent: true }));
+    cone.position.set(...V.add(cc, V.mul(p.axis, ext))); cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...p.axis)); add(cone);
+  }
+  if (p.dist) {
+    const end = V.add(c0, p.vec); line(c0, end, 0x3ccf7a);
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.4, 16), new THREE.MeshBasicMaterial({ color: 0x3ccf7a, depthTest: false, transparent: true }));
+    cone.position.set(...end); cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...V.norm(p.vec))); add(cone);
+  }
+  needs = true;
+}
+['mvDir', 'mvAxis', 'mvCen'].forEach(id => $(id).addEventListener('change', mvRefresh));
+['mvDist', 'mvAng', 'mvDx', 'mvDy', 'mvDz', 'mvAx', 'mvAy', 'mvAz', 'mvA', 'mvB'].forEach(id => $(id).addEventListener('input', mvRefresh));
+$('bMove').onclick = () => {
+  const p = mvPlan(); if (p.err) { msg(p.err, true); return; }
+  if (!p.dist && !p.ang) { msg(TR('距離と角度がどちらも 0 です'), true); return; }
+  pushUndo(); C.moveAtoms(S.mol, p.idx, p.vec, p.ang, p.axis || [0, 0, 1], p.center); build();
+  msg(TR`${p.idx.length} 原子を動かしました（${[p.ang ? TR`回転 ${p.ang}°` : '', p.dist ? TR`移動 ${p.dist} Å` : ''].filter(Boolean).join(' · ')}）。Ctrl+Z で戻せます`);
 };
-$('repDir').onchange = () => { $('repVecRow').style.display = $('repDir').value === 'v' ? 'grid' : 'none'; };
-$('repCancel').onclick = () => $('repDlg').classList.remove('open');
-$('repOk').onclick = () => {
-  const idx = repTargetIdx(), d = +$('repDist').value, n = Math.round(+$('repN').value), rot = +$('repRot').value || 0, dir = $('repDir').value;
-  if (!(n >= 1 && n <= 50)) { $('repNote').textContent = TR('個数は 1〜50 にしてください'); return; }
-  let u;
-  if (dir === 'x') u = [1, 0, 0]; else if (dir === 'y') u = [0, 1, 0]; else if (dir === 'z') u = [0, 0, 1];
-  else if (dir === 'v') { u = [+$('repVx').value || 0, +$('repVy').value || 0, +$('repVz').value || 0]; if (V.len(u) < 1e-9) { $('repNote').textContent = TR('ベクトルが 0 です'); return; } u = V.norm(u); }
-  else { const heavy = idx.filter(i => S.mol.atoms[i].el !== 'H' && !C.GHOST(S.mol.atoms[i].el)); if ((heavy.length >= 3 ? heavy : idx).length < 3) { $('repNote').textContent = TR('平面の法線には 3 原子以上が必要です'); return; } u = C.ringNormal(S.mol, heavy.length >= 3 ? heavy : idx); }
+$('bRep').onclick = () => {
+  const p = mvPlan(); if (p.err) { msg(p.err, true); return; }
+  const n = Math.round(mvNum('mvN'));
+  if (!(n >= 1 && n <= 50)) { msg(TR('個数は 1〜50 にしてください'), true); return; }
   pushUndo();
-  const added = C.replicate(S.mol, idx, V.mul(u, d), n, rot);
-  $('repDlg').classList.remove('open');
+  const added = C.replicate(S.mol, p.idx, p.vec, n, p.ang, p.axis || [0, 0, 1], p.center);
   if (S.mode !== 'view') { S.mode = 'view'; renderRail(); }
   S.sel = added; build(); renderCtx(); fitView(false);
-  msg(TR`${n} 個複製しました（${d} Å 間隔${rot ? TR`、${rot}° ずつ回転` : ''}）。複製した原子を選択中です`);
+  msg(TR`${n} 個複製しました（${p.dist} Å 間隔${p.ang ? TR`、${p.ang}° ずつ回転` : ''}）。複製した原子を選択中です`);
 };
 $('tol').addEventListener('change', () => { S.tol = +$('tol').value; runSym(); });
 function shiftStats(P0) { // RMSD and max displacement against earlier positions (same atom order)
