@@ -591,6 +591,7 @@ function renderCtx() {
       <h2>${S.fuse ? '共有する辺' : '結合する位置'}</h2><div class="site">${siteSVG(F)}</div><p class="muted" id="siteInfo" style="margin:4px 0 ${S.fuse ? 6 : 12}px">${siteInfo(F)}</p>
       ${S.fuse ? `<div class="acts" style="margin-bottom:12px"><button class="hb" id="bFuseFlip" ${fuseFlipOk() ? '' : 'disabled'} title="直前の縮環を別の向きでやり直します（非対称な環の向き、飽和環の折れ曲がり方など）">向きを変える</button></div>` : ''}` : ''}
       <h2>置換基</h2><div class="frags">${grp('置換基')}</div>
+      <p class="muted" style="margin:-4px 0 10px;font-size:11.5px">メチル・OH・NH₂・SH・ハロゲンなど 1 原子のものは、元素ツールで H をクリックします。</p>
       <h2>配位子</h2><div class="frags">${grp('配位子')}</div>
       <p class="muted" style="margin:0">分子の H をクリックすると、選んだ環・置換基がその H と置き換わって結合し、ぶつからない向きに自動で回ります。配位子は金属上の H（Zn ポルフィリンの軸位など）をクリックすると、N や O で配位します。空いた場所では画面に正対して置きます。</p>`;
     return;

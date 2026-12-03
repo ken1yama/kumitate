@@ -3,7 +3,7 @@ const puppeteer=require('puppeteer-core');const sleep=ms=>new Promise(r=>setTime
 async function setup(p){const ev=(f,...a)=>p.evaluate(f,...a);
  await p.goto(E.url);await sleep(500);
  // toluene built programmatically so the view is deterministic
- await ev(()=>{const C=MB.C,m=C.empty();C.placeFragment(m,C.fragByKey('benzene'),[0,0,0],null);const h=m.atoms.findIndex(a=>a.el==='H');C.attachFragment(m,h,C.fragByKey('me'));MB.S.mol=m;MB.S.sel=[];MB.build();});
+ await ev(()=>{const C=MB.C,m=C.empty();C.placeFragment(m,C.fragByKey('benzene'),[0,0,0],null);const h=m.atoms.findIndex(a=>a.el==='H');C.attachFragment(m,h,C.elementFragment('C', 'tet'));MB.S.mol=m;MB.S.sel=[];MB.build();});
  await p.click('#bFit');await p.click('.tool[data-m=view]');await sleep(200);}
 const pts=p=>p.evaluate(()=>{const m=MB.S.mol,C=MB.C;const me=m.atoms.findIndex((a,i)=>a.el==='C'&&C.nbrs(m,i).filter(j=>m.atoms[j].el==='H').length===3);const r=C.nbrs(m,me).find(j=>m.atoms[j].el==='C');const A=MB.screen(r),B=MB.screen(me);
  return {nearMe:[A[0]+(B[0]-A[0])*0.7,A[1]+(B[1]-A[1])*0.7],nearRing:[A[0]+(B[0]-A[0])*0.3,A[1]+(B[1]-A[1])*0.3],me,r};});

@@ -13,7 +13,7 @@ let f = 0; const ok = (c, m) => { console.log((c ? 'OK  ' : 'FAIL') + ' ' + m); 
   const ev = (fn, ...a) => p.evaluate(fn, ...a);
   const info = () => ev(() => ({ f: MB.C.formula(MB.S.mol), pg: MB.C.analyze(MB.S.mol, 0.1).pg, msg: document.getElementById('msg').textContent }));
   const load = k => ev(k => { const C = MB.C, m = C.empty(); C.placeFragment(m, C.fragByKey('benzene'), [0, 0, 0], null);
-    if (k === 'toluene') C.attachFragment(m, m.atoms.findIndex(a => a.el === 'H'), C.fragByKey('me'));
+    if (k === 'toluene') C.attachFragment(m, m.atoms.findIndex(a => a.el === 'H'), C.elementFragment('C', 'tet'));
     MB.S.mol = m; MB.S.sel = []; MB.build(); }, k);
   const elem = (el, g) => ev((el, g) => { document.querySelector('.tool[data-m=elem]').click(); document.querySelector(`#ctx [data-el="${el}"]`).click(); if (g) document.querySelector(`#ctx [data-g="${g}"]`).click(); }, el, g);
   const clickAtom = async i => { await ev(() => document.getElementById('bFit').click()); await sleep(250); const [x, y] = await ev(i => MB.screen(i), i); await p.mouse.click(x, y); await sleep(200); };

@@ -6,7 +6,7 @@ await p.goto(E.url);await sleep(500);const ev=(f,...a)=>p.evaluate(f,...a);
 const st=()=>ev(()=>({n:MB.S.mol.atoms.length,f:MB.C.formula(MB.S.mol),sel:MB.S.sel.length,msg:document.getElementById('msg').textContent}));
 // build toluene: new, benzene, attach methyl
 await p.click('#bNew');await p.click('.tool[data-m=frag]');await p.mouse.click(560,450);await sleep(200);
-await p.click('.frags button[data-f=me]');
+await p.click('.frags button[data-f=et]');
 const front=async()=>ev(()=>{let best=-1,bz=9;MB.S.mol.atoms.forEach((a,i)=>{if(a.el==='H'){const z=MB.depth(i);if(z<bz){bz=z;best=i;}}});return best;});
 let h=await front();let [x,y]=await ev(i=>MB.screen(i),h);await p.mouse.click(x,y);await sleep(200);
 console.log('toluene',await st());

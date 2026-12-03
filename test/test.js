@@ -28,7 +28,7 @@ const eth = elf('C', 'tet'); C.attachFragment(eth, 1, C.elementFragment('C', 'te
 ok(eth.atoms.length === 8, 'ethane atoms ' + C.formula(eth));
 expect(eth, 'D3d', 'ethane (attach, staggered)');
 // substituted benzene
-const tol = fr('benzene'); const hi = tol.atoms.findIndex(a => a.el === 'H'); C.attachFragment(tol, hi, C.fragByKey('me'));
+const tol = fr('benzene'); const hi = tol.atoms.findIndex(a => a.el === 'H'); C.attachFragment(tol, hi, C.elementFragment('C', 'tet'));
 ok(C.formula(tol) === 'C7H8', 'toluene formula ' + C.formula(tol));
 console.log('  toluene', pg(tol));
 // dihedral editing on ethane-like butane
@@ -90,7 +90,7 @@ const log = ` %chk=x\n ----------\n # opt b3lyp/6-31g(d)\n ----------\n Charge =
 const lg = C.parseLog(log); ok(lg.mol.atoms.length === 3 && lg.meta.charge === 1 && lg.meta.mult === 2 && /b3lyp/.test(lg.meta.route), 'log parse ' + JSON.stringify(lg.meta));
 // setElement: H reset to the geometry, capped by valence
 {
-  const tol = () => { const m = fr('benzene'); C.attachFragment(m, m.atoms.findIndex(a => a.el === 'H'), C.fragByKey('me')); return [m, m.atoms.findIndex((a, i) => a.el === 'C' && C.nbrs(m, i).filter(j => m.atoms[j].el === 'H').length === 3)]; };
+  const tol = () => { const m = fr('benzene'); C.attachFragment(m, m.atoms.findIndex(a => a.el === 'H'), C.elementFragment('C', 'tet')); return [m, m.atoms.findIndex((a, i) => a.el === 'C' && C.nbrs(m, i).filter(j => m.atoms[j].el === 'H').length === 3)]; };
   let [m, i] = tol(); let mp = C.setElement(m, i, 'Cl', 'g1'); const k = mp[i];
   ok(C.formula(m) === 'C6H5Cl' && Math.abs(C.dist(m, k, C.nbrs(m, k)[0]) - 1.76) < 0.05, `setElement CH3 → Cl: ${C.formula(m)}, C–Cl ${C.dist(m, k, C.nbrs(m, k)[0]).toFixed(2)}`);
   [m, i] = tol(); C.setElement(m, i, 'N', 'pyr'); ok(C.formula(m) === 'C6H7N', 'setElement CH3 → NH2');
@@ -117,11 +117,19 @@ const lg = C.parseLog(log); ok(lg.mol.atoms.length === 3 && lg.meta.charge === 1
   const c = m.atoms.findIndex(a => a.el === 'C'); m.atoms.push({ el: 'H', p: C.vec.add(m.atoms[c].p, [0, 0, 1.09]) }); m.bonds.push({ a: c, b: m.atoms.length - 1, o: 1 });
   const g = C.clone(m); C.assignBondOrders(g); ok(g.bonds.filter(b => b.o === 1.5).length === 11, 'bond orders from lengths/angles ignore wrong H');
   const h = C.clone(m); C.assignBondOrders(h, { mode: 'h' }); ok(h.bonds.filter(b => b.o === 1.5).length < 11, 'H-count mode is misled by them (as expected)');
-  const t = fr('benzene'); C.attachFragment(t, t.atoms.findIndex(a => a.el === 'H'), C.fragByKey('me'));
+  const t = fr('benzene'); C.attachFragment(t, t.atoms.findIndex(a => a.el === 'H'), C.elementFragment('C', 'tet'));
   const me = t.atoms.findIndex((a, i) => a.el === 'C' && C.nbrs(t, i).filter(j => t.atoms[j].el === 'H').length === 3);
   let x = C.clone(t), r = C.setHydrogens(x, [me], 'sp2'); ok(C.formula(x) === 'C7H7' && r.added.length === 2, 'setHydrogens sp2 on a methyl → CH2');
   x = C.clone(t); C.setHydrogens(x, [me], 'sp3', 1); ok(C.formula(x) === 'C7H6', 'setHydrogens sp3, 1 H');
   x = C.clone(t); C.setHydrogens(x, [me]); ok(C.formula(x) === 'C7H8', 'setHydrogens auto keeps CH3');
+}
+// substituent list: no one-atom groups; alkyl chains grow straight out
+{
+  ok(!['me', 'oh', 'nh2', 'sh'].some(k => C.FRAGS.some(f => f.key === k)), 'one-atom substituents removed (element tool makes them)');
+  const want = { et: 'C8H10', npr: 'C9H12', ipr: 'C9H12', nbu: 'C10H14', bn: 'C13H12', tips: 'C15H26Si', oet: 'C8H10O', oac: 'C8H8O2', net2: 'C10H15N' };
+  for (const k in want) { const m = fr('benzene'); C.attachFragment(m, m.atoms.findIndex(a => a.el === 'H'), C.fragByKey(k)); ok(C.formula(m) === want[k], `phenyl + ${k}: ${C.formula(m)}`); }
+  const F = C.fragByKey('nbu'), n1 = C.nbrs(F, F.anchor).find(i => F.atoms[i].el === 'C'), n2 = C.nbrs(F, n1).find(i => F.atoms[i].el === 'C' && i !== F.anchor);
+  ok(Math.abs(Math.abs(C.dihedral(F, F.leave, F.anchor, n1, n2)) - 180) < 5, 'n-butyl leaves the H anti to the chain');
 }
 // ring fusion on a shared edge
 {

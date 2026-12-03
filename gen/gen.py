@@ -1,5 +1,6 @@
 # Element data and fragment templates -> data.json.
-# Order: gen.py, then znp_opt.py (Zn porphyrin with GFN2-xTB), then rings_extra.py (cyclooctatetraene, Zn phthalocyanine).
+# Order: gen.py, then znp_opt.py (Zn porphyrin with GFN2-xTB), then rings_extra.py (cyclooctatetraene, Zn phthalocyanine),
+# then subst_extra.py (substituent list: removes one-atom groups, adds alkyl etc.).
 import json
 import os
 HERE=os.path.dirname(os.path.abspath(__file__))
@@ -29,15 +30,12 @@ frags=[  # key, label, group, smiles, anchor heavy idx (for leaving H) or None i
  ('porphine','Znポルフィリン(6配位)','環','C1=CC2=NC1=CC3=CC=C(N3)C=C4C=CC(=N4)C=C5C=CC(=C2)N5',5,True),
  ('mesityl','メシチル','置換基','[H:1]c1c(C)cc(C)cc1C',None,False),
  ('c6f5','ペンタフルオロフェニル','置換基','[H:1]c1c(F)c(F)c(F)c(F)c1F',None,False),
- ('me','メチル','置換基','[H:1]C',None,False),
  ('cf3','CF3','置換基','[H:1]C(F)(F)F',None,False),
  ('tbu','t-ブチル','置換基','[H:1]C(C)(C)C',None,False),
  ('tms','TMS','置換基','[H:1][Si](C)(C)C',None,False),
  ('vinyl','ビニル','置換基','[H:1]C=C',None,False),
  ('ethynyl','エチニル','置換基','[H:1]C#C',None,False),
- ('oh','ヒドロキシ','置換基','[H:1]O',None,False),
  ('ome','メトキシ','置換基','[H:1]OC',None,False),
- ('nh2','アミノ','置換基','[H:1]N',None,False),
  ('nme2','ジメチルアミノ','置換基','[H:1]N(C)C',None,False),
  ('no2','ニトロ','置換基','[H:1][N+](=O)[O-]',None,False),
  ('cn','シアノ','置換基','[H:1]C#N',None,False),
@@ -45,7 +43,6 @@ frags=[  # key, label, group, smiles, anchor heavy idx (for leaving H) or None i
  ('acetyl','アセチル','置換基','[H:1]C(C)=O',None,False),
  ('cooh','カルボキシ','置換基','[H:1]C(=O)O',None,False),
  ('coome','メトキシカルボニル','置換基','[H:1]C(=O)OC',None,False),
- ('sh','チオール','置換基','[H:1]S',None,False),
  ('lpy','ピリジン (N配位)','配位子','[H:1][n+]1ccccc1',None,False),
  ('lmim','1-メチルイミダゾール (N配位)','配位子','[H:1][n+]1ccn(C)c1',None,False),
  ('lh2o','水 (O配位)','配位子','[H:1][OH2+]',None,False),

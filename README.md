@@ -11,7 +11,7 @@ To use it offline, download [`index.html`](index.html) and open it in Chrome, Ed
 ## Features
 
 - **Build and edit**
-  - Place elements and fragments: rings (including cyclooctatetraene and Zn porphyrin / Zn phthalocyanine), common substituents and ligands.
+  - Place elements and fragments: rings (including cyclooctatetraene and Zn porphyrin / Zn phthalocyanine), common substituents (alkyl, TIPS, OAc, …) and ligands.
   - Grow from an H atom.
   - Fuse a ring onto a bond so that the two rings share an edge (benzene → naphthalene, benzothiophene, tetralin, benzoporphyrin…).
   - Set bond lengths, angles and dihedrals.
@@ -98,7 +98,7 @@ The built file includes three.js (MIT) and OpenChemLib (BSD-3-Clause); see [THIR
 ### 主な機能
 
 - **作成・編集**
-  - 元素やフラグメント（環〔シクロオクタテトラエン、Zn ポルフィリン、Zn フタロシアニンを含む〕・よく使う置換基や配位子）を置く。
+  - 元素やフラグメント（環〔シクロオクタテトラエン、Zn ポルフィリン、Zn フタロシアニンを含む〕・よく使う置換基〔アルキル・TIPS・OAc など〕や配位子）を置く。
   - H から伸ばす。
   - 結合に環を縮環する（辺を共有させる。ベンゼン → ナフタレン、ベンゾチオフェン、テトラリン、ベンゾポルフィリンなど）。
   - 結合長・角度・二面角を設定する。
