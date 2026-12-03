@@ -50,6 +50,14 @@ let f = 0; const ok = (c, m) => { console.log((c ? 'OK  ' : 'FAIL') + ' ' + m); 
   ok((await info()).f === 'C6H6', 'H 付加 without selection fills all');
   await ev(() => { MB.S.sel = [2]; MB.build(); document.getElementById('bDelH').click(); }); await sleep(100);
   r = await info(); ok(r.f === 'C6H5', `H 削除 with one C selected removes its H: ${r.f}`);
+  // 結合を再認識: bond orders are reassigned from the structure
+  await load('toluene'); await ev(() => { MB.S.mol.bonds.forEach(b => { b.o = 1; }); MB.build(); document.getElementById('bPerc').click(); }); await sleep(150);
+  r = await ev(() => ({ ar: MB.S.mol.bonds.filter(b => b.o === 1.5).length, msg: document.getElementById('msg').textContent }));
+  ok(r.ar === 6 && /結合次数/.test(r.msg), `rebuild bonds: toluene ring aromatic again (${r.ar} bonds; ${r.msg})`);
+  await load('toluene'); await ev(() => { const m = MB.S.mol, C = MB.C; const me = m.atoms.findIndex((a, i) => a.el === 'C' && C.nbrs(m, i).filter(j => m.atoms[j].el === 'H').length === 3);
+    MB.S.mol = m; C.deleteAtoms(m, [C.nbrs(m, me).find(j => m.atoms[j].el === 'H')]); document.querySelector('.tool[data-m=view]').click(); MB.build(); document.getElementById('bPerc').click(); }); await sleep(150);
+  r = await ev(() => ({ sel: MB.S.sel.map(i => MB.S.mol.atoms[i].el).join(), msg: document.getElementById('msg').textContent }));
+  ok(r.sel === 'C' && /1 個/.test(r.msg), `benzyl radical: the unsatisfied C is reported and selected (${r.msg})`);
   ok(errs.length === 0, 'no page errors ' + JSON.stringify(errs));
   console.log(f ? f + ' FAILED' : 'ALL PASSED');
   await b.close();

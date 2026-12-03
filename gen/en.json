@@ -122,7 +122,6 @@
  "（選択した {0} 原子のみ）": " (only the {0} selected atoms)",
  "（固定 {0} 原子は不動）": " ({0} fixed atoms not moved)",
  "{0}: RMSD {1} Å、最大移動 {2} Å{3}{4}{5}": "{0}: RMSD {1} Å, max. shift {2} Å{3}{4}{5}",
- "距離から結合を作り直しました（既存の結合次数は保持）": "Rebuilt bonds from distances (existing bond orders kept)",
  "{0} 側から見ています（上が {1}）。座標は変わっていません": "Viewing from the {0} side ({1} up). Coordinates are unchanged",
  "原子が読み込めませんでした": "No atoms could be read",
  "{0} を読み込みました（{1} 原子）": "Opened {0} ({1} atoms)",
@@ -246,7 +245,6 @@
  "構造式を描くか SMILES を入力して 3D 構造を作る": "Draw a structure or enter a SMILES to build a 3D structure",
  "元に戻す (Ctrl+Z)": "Undo (Ctrl+Z)",
  "やり直す (Ctrl+Y)": "Redo (Ctrl+Y)",
- "原子間距離から結合を作り直す": "Rebuild bonds from interatomic distances",
  "崩れた結合長・角度・平面性と原子の衝突だけを直します。問題のない部分（非平面のポルフィリン環など）は動かしません。選択モードで原子を選んでいると、選択した原子だけを動かします": "Fixes only broken bond lengths, angles, planarity and atom clashes. Parts that are fine (such as a non-planar porphyrin ring) are left alone. With atoms selected in the Select tool, only those atoms move",
  "Language: English / 日本語": "Language: English / 日本語",
  "操作とショートカットの一覧 (?)": "Controls and shortcuts (?)",
@@ -560,5 +558,8 @@
  "空いた原子価に水素を付加（選択ツールで原子を選んでいれば、その原子だけ）": "Add H to open valences (only to the atoms selected with the Select tool, if any)",
  "水素をすべて削除（選択ツールで原子を選んでいれば、その原子の H と選んだ H だけ）": "Delete all H (only the H on, or among, the atoms selected with the Select tool, if any)",
  "空いた場所をクリックで配置・H をクリックでその位置に結合・重原子をクリックで元素を置換（H は配位形に合わせて付け直し）": "Click empty space to place · click an H to bond there · click a heavy atom to replace its element (its H are reset to the geometry)",
- "H 以外の原子をクリックすると元素を置き換え、その原子の H をこの配位形に合わせて付け直します。例: メチル基の C を Cl（1配位）でクリック → Cl。": "Clicking a non-H atom replaces its element and resets its H to the geometry chosen here. Example: click the C of a methyl group with Cl (1-coordinate) → Cl."
+ "H 以外の原子をクリックすると元素を置き換え、その原子の H をこの配位形に合わせて付け直します。例: メチル基の C を Cl（1配位）でクリック → Cl。": "Clicking a non-H atom replaces its element and resets its H to the geometry chosen here. Example: click the C of a methyl group with Cl (1-coordinate) → Cl.",
+ "距離から結合と結合次数を作り直しました。原子価を満たせない原子が {0} 個あります（{1}{2}）: 電荷・ラジカル・H の不足の可能性": "Rebuilt bonds and bond orders from the distances. {0} atoms could not get a full valence ({1}{2}): charges, radicals or missing H?",
+ "距離から結合と結合次数を作り直しました": "Rebuilt bonds and bond orders from the distances",
+ "原子間距離から結合を作り直し、結合次数（二重・三重・芳香族）も構造から付け直す": "Rebuild bonds from interatomic distances and reassign bond orders (double, triple, aromatic) from the structure"
 }

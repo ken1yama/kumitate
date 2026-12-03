@@ -15,7 +15,8 @@ To use it offline, download [`index.html`](index.html) and open it in Chrome, Ed
   - Grow from an H atom.
   - Fuse a ring onto a bond so that the two rings share an edge (benzene → naphthalene, benzothiophene, tetralin, benzoporphyrin…).
   - Set bond lengths, angles and dihedrals.
-  - Add or remove hydrogens (all, or only on the selected atoms), and rebuild bonds.
+  - Add or remove hydrogens (all, or only on the selected atoms).
+  - Rebuild bonds from distances and assign bond orders from the structure (double, triple, aromatic; also done when opening .xyz, .log and .cif files). Atoms left short of their valence (ions, radicals, missing H) are reported.
   - Replace an element; its hydrogens are reset to the chosen geometry (CH₃ → Cl gives Cl, not ClH₃).
   - Clean up only the distorted parts of a structure.
   - Undo and redo.
@@ -101,7 +102,8 @@ The built file includes three.js (MIT) and OpenChemLib (BSD-3-Clause); see [THIR
   - H から伸ばす。
   - 結合に環を縮環する（辺を共有させる。ベンゼン → ナフタレン、ベンゾチオフェン、テトラリン、ベンゾポルフィリンなど）。
   - 結合長・角度・二面角を設定する。
-  - 水素を付加・削除する（全体、または選択した原子だけ）。結合を作り直す。
+  - 水素を付加・削除する（全体、または選択した原子だけ）。
+  - 距離から結合を作り直し、結合次数（二重・三重・芳香族）も構造から付ける（.xyz・.log・.cif を開いたときも同様）。原子価を満たせない原子（イオン・ラジカル・H の不足）は知らせる。
   - 元素を置き換える。その原子の H は選んだ配位形に合わせて付け直す（CH₃ → Cl で ClH₃ にならない）。
   - 崩れた部分だけを整える。
   - 元に戻す・やり直す。

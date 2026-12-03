@@ -85,6 +85,142 @@ const Core = (() => {
     }
     return m;
   }
+  // ---------- bond orders from the structure (for .xyz/.log/.cif and "結合を再認識") ----------
+  // Every atom gets a "free valence" (valence − σ bonds; bonds to metals do not count, hypervalent S/P by their
+  // number of neighbours). Free valences are paired over bonds by a maximum matching (Edmonds' blossom algorithm,
+  // atoms split into one vertex per free valence so that triple bonds are possible). Shorter bonds are tried first,
+  // and carbons are satisfied before hetero atoms, and those before metal-bound atoms (so a porphyrin dianion leaves
+  // two N, not two C, without a double bond). Benzenoid 6-rings and pyrrole/furan/thiophene-type 5-rings become 1.5.
+  function maxMatching(n, G, order, match) {
+    const base = new Array(n), p = new Array(n), used = new Array(n), blossom = new Array(n);
+    const lca = (a, b) => {
+      const seen = new Array(n).fill(false);
+      for (;;) { a = base[a]; seen[a] = true; if (match[a] === -1) break; a = p[match[a]]; }
+      for (;;) { b = base[b]; if (seen[b]) return b; b = p[match[b]]; }
+    };
+    const markPath = (v, b, child) => {
+      while (base[v] !== b) { blossom[base[v]] = blossom[base[match[v]]] = true; p[v] = child; child = match[v]; v = p[match[v]]; }
+    };
+    const findPath = root => {
+      used.fill(false); p.fill(-1); for (let i = 0; i < n; i++) base[i] = i;
+      used[root] = true; const q = [root];
+      for (let h = 0; h < q.length; h++) {
+        const v = q[h];
+        for (const to of G[v]) {
+          if (base[v] === base[to] || match[v] === to) continue;
+          if (to === root || (match[to] !== -1 && p[match[to]] !== -1)) {
+            const cb = lca(v, to); blossom.fill(false);
+            markPath(v, cb, to); markPath(to, cb, v);
+            for (let i = 0; i < n; i++) if (blossom[base[i]]) { base[i] = cb; if (!used[i]) { used[i] = true; q.push(i); } }
+          } else if (p[to] === -1) {
+            p[to] = v;
+            if (match[to] === -1) return to;
+            used[match[to]] = true; q.push(match[to]);
+          }
+        }
+      }
+      return -1;
+    };
+    for (const v of order) {
+      if (match[v] !== -1) continue;
+      let u = findPath(v);
+      while (u !== -1) { const pv = p[u], ppv = match[pv]; match[u] = pv; match[pv] = u; u = ppv; }
+    }
+    return match;
+  }
+  function assignBondOrders(m, opts = {}) {
+    const n = m.atoms.length, A = adj(m), isM = i => METALS.has(m.atoms[i].el);
+    for (const b of m.bonds) b.o = 1;
+    const lig = i => A[i].filter(j => !isM(j) && !GHOST(m.atoms[j].el));
+    const small = new Set(rings(m, 5).flat());   // in 3–5 rings an sp2 angle is small too
+    const free = m.atoms.map((a, i) => {
+      if (a.el === 'H' || isM(i) || GHOST(a.el) || VALENCE[a.el] === undefined) return 0;
+      const k = lig(i).length; let v = VALENCE[a.el];
+      if ((a.el === 'S' || a.el === 'Se' || a.el === 'Te') && k >= 3) v = k === 3 ? 4 : 6;
+      if ((a.el === 'P' || a.el === 'As') && k >= 4) v = 5;
+      if (a.el === 'N' && k === 3 && lig(i).some(j => m.atoms[j].el === 'O' && lig(j).length === 1)) v = 4; // nitro, N-oxide
+      let f = Math.max(0, Math.min(2, v - k));
+      // shape: a pyramidal 3-coordinate atom or a bent (~109°) 2-coordinate one is sp3 (e.g. a CIF without H atoms);
+      // 2-coordinate and bent (~120°) means one multiple bond, linear means two
+      const L = lig(i), dv = L.map(j => norm(sub(m.atoms[j].p, a.p)));
+      const ang = (x, y) => Math.acos(Math.max(-1, Math.min(1, dot(x, y)))) * DEG;
+      if (f && k === 3 && 'CNB'.includes(a.el) && ang(dv[0], dv[1]) + ang(dv[1], dv[2]) + ang(dv[0], dv[2]) < 345) f = 0;
+      if (f && k === 2 && a.el === 'C' && !small.has(i)) { const q = ang(dv[0], dv[1]); f = q < 113 ? 0 : q < 150 ? Math.min(f, 1) : f; }
+      return f;
+    });
+    // anionic donors: a metal in its usual oxidation state takes electrons from N of 5-membered rings (porphyrin,
+    // phthalocyanine dianions) or from terminal O/S (phenolate, carboxylate, acac) bound to it
+    const OX = { Li: 1, Na: 1, K: 1, Rb: 1, Cs: 1, Ag: 1, Al: 3, Ga: 3, In: 3, Sc: 3, Y: 3, La: 3, Bi: 3, Lu: 3, Gd: 3, Eu: 3 };
+    const ring5 = new Set(rings(m, 5).filter(r => r.length === 5).flat());
+    const metals = m.atoms.map((a, i) => i).filter(isM);
+    const donors = mi => A[mi].filter(j => free[j] > 0 && ((m.atoms[j].el === 'N' && ring5.has(j)) || ('OS'.includes(m.atoms[j].el) && lig(j).length === 1)));
+    const solve = qs => {
+      const vid = [], owner = [];
+      m.atoms.forEach((a, i) => { vid[i] = []; for (let k = 0; k < free[i]; k++) { vid[i].push(owner.length); owner.push(i); } });
+      const dum = [];
+      metals.forEach((mi, k) => { for (let c = 0; c < qs[k]; c++) { dum.push({ v: owner.length, mi }); owner.push(-1); } });
+      const N = owner.length, G = Array.from({ length: N }, () => []);
+      for (const { b } of cand) for (const x of vid[b.a]) for (const y of vid[b.b]) { G[x].push(y); G[y].push(x); }
+      for (const { v, mi } of dum) for (const j of donors(mi)) for (const y of vid[j]) { G[v].push(y); G[y].push(v); }
+      const match = new Array(N).fill(-1);
+      const take = b => { const x = vid[b.a].find(v => match[v] === -1), y = vid[b.b].find(v => match[v] === -1); if (x === undefined || y === undefined) return; match[x] = y; match[y] = x; };
+      // start from the clearly multiple bonds (short ones) between atoms that are not bound to a metal
+      for (const { b, r } of cand) if (r < 0.9 && !onM(b.a) && !onM(b.b)) take(b);
+      for (const { b, r } of cand) if (r < 0.82 && !onM(b.a) && !onM(b.b)) take(b);   // triple
+      const pri = x => owner[x] < 0 ? -1 : (onM(owner[x]) ? 4 : 0) + (m.atoms[owner[x]].el === 'C' ? 0 : 2) + (lig(owner[x]).length === 1 ? 1 : 0);
+      const order = [...owner.keys()].sort((x, y) => pri(x) - pri(y) || x - y);
+      maxMatching(N, G, order, match);
+      const bad = [...new Set(owner.filter((i, x) => i >= 0 && match[x] === -1 && !onM(i)))];
+      const dumOk = dum.every(d => match[d.v] !== -1);
+      return { vid, owner, match, bad, dumOk };
+    };
+    const onM = i => A[i].some(isM);
+    const rel = b => len(sub(m.atoms[b.a].p, m.atoms[b.b].p)) / idealBond(m.atoms[b.a].el, m.atoms[b.b].el, 1);
+    const cand = m.bonds.filter(b => free[b.a] && free[b.b] && rel(b) < 1.03).map(b => ({ b, r: rel(b) })).sort((x, y) => x.r - y.r);
+    // try the usual oxidation states first, then fewer anionic donors; keep the first that satisfies every non-metal-bound atom
+    const q0 = metals.map(mi => Math.min(OX[m.atoms[mi].el] || 2, donors(mi).length));
+    let best = null;
+    for (let s = 0; s <= Math.max(0, ...q0); s++) {
+      const r = solve(q0.map(q => Math.max(0, q - s)));
+      if (!best || r.bad.length < best.bad.length) best = r;
+      if (!r.bad.length && r.dumOk) { best = r; break; }
+    }
+    const { owner, match } = best;
+    for (let x = 0; x < owner.length; x++) { const y = match[x]; if (y > x && owner[x] >= 0 && owner[y] >= 0) { const k = findBond(m, owner[x], owner[y]); if (k >= 0) m.bonds[k].o = Math.min(3, m.bonds[k].o + 1); } }
+    // atoms whose valence is still short (charges, radicals, missing H), counting aromatic bonds as 1.5
+    const val = m.atoms.map((a, i) => {
+      if (a.el === 'H' || isM(i) || GHOST(a.el) || VALENCE[a.el] === undefined || onM(i)) return 0;
+      const k = lig(i).length; let v = VALENCE[a.el];
+      if ((a.el === 'S' || a.el === 'Se' || a.el === 'Te') && k >= 3) v = k === 3 ? 4 : 6;
+      if ((a.el === 'P' || a.el === 'As') && k >= 4) v = 5;
+      if (a.el === 'N' && k === 3 && lig(i).some(j => m.atoms[j].el === 'O' && lig(j).length === 1)) v = 4;
+      return v;
+    });
+    if (opts.aromatic !== false) markAromatic(m);
+    const sum = m.atoms.map(() => 0);
+    for (const b of m.bonds) if (!isM(b.a) && !isM(b.b)) { sum[b.a] += b.o; sum[b.b] += b.o; }
+    const unsatisfied = m.atoms.map((a, i) => i).filter(i => val[i] && sum[i] < val[i] - 0.4);
+    return { unsatisfied };
+  }
+  function markAromatic(m) {
+    const R = rings(m, 6).filter(r => r.length === 5 || r.length === 6);
+    const bondIn = (r, k) => findBond(m, r[k], r[(k + 1) % r.length]);
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (const r of R) {
+        const bs = r.map((x, k) => m.bonds[bondIn(r, k)]);
+        if (bs.some(b => !b) || bs.every(b => b.o === 1.5)) continue;
+        if (bs.some(b => b.o === 3)) continue;
+        const pi = r.map(i => bs.some(b => (b.a === i || b.b === i) && (b.o === 2 || b.o === 1.5)));
+        const ok6 = r.length === 6 && r.every(i => 'CN'.includes(m.atoms[i].el) || m.atoms[i].el === 'B') && pi.every(Boolean);
+        const lone = r.filter((i, k) => !pi[k]);
+        const ok5 = r.length === 5 && lone.length === 1 && ['N', 'O', 'S', 'Se', 'Te', 'P'].includes(m.atoms[lone[0]].el)
+          && r.every(i => i === lone[0] || 'CN'.includes(m.atoms[i].el)) && bs.filter(b => b.o === 2).length + bs.filter(b => b.o === 1.5).length / 2 >= 1.5;
+        if (ok6 || ok5) { bs.forEach(b => { b.o = 1.5; }); changed = true; }
+      }
+    }
+  }
   function deleteAtoms(m, idxs) {
     const del = new Set(idxs), map = []; let k = 0;
     m.atoms.forEach((a, i) => { map[i] = del.has(i) ? -1 : k++; });
@@ -1011,7 +1147,7 @@ const Core = (() => {
       }
       conn = any || rows.length > 0;
     }
-    if (!conn) perceiveBonds(m);
+    if (!conn) { perceiveBonds(m); assignBondOrders(m); }
     return { mol: m, meta };
   }
   function parseXYZ(text) {
@@ -1025,7 +1161,7 @@ const Core = (() => {
     } else {
       for (; i < L.length; i++) { const t = L[i].trim().split(/[\s,]+/); if (t.length >= 4 && t.slice(-3).every(isNum) && /^[A-Za-z]/.test(t[0])) m.atoms.push({ el: cleanName(t[0]), p: t.slice(-3).map(num) }); }
     }
-    perceiveBonds(m);
+    perceiveBonds(m); assignBondOrders(m);
     const meta = defaultMeta(); if (title) meta.title = title;
     return { mol: m, meta };
   }
@@ -1037,7 +1173,7 @@ const Core = (() => {
     const m = empty();
     let i = last + 5;
     for (; i < L.length; i++) { const t = L[i].trim().split(/\s+/); if (t.length < 6 || !/^\d+$/.test(t[0])) break; m.atoms.push({ el: +t[1] === 0 ? 'Bq' : (ELEM[+t[1]] || ELEM[0]).sym, p: [num(t[3]), num(t[4]), num(t[5])] }); }
-    perceiveBonds(m);
+    perceiveBonds(m); assignBondOrders(m);
     const meta = defaultMeta();
     for (const s of L) { const r = s.match(/Charge\s*=\s*(-?\d+)\s+Multiplicity\s*=\s*(\d+)/); if (r) { meta.charge = +r[1]; meta.mult = +r[2]; break; } }
     for (let k = 0; k < L.length - 1; k++) if (/^ -{10,}/.test(L[k]) && /^ #/.test(L[k + 1])) { let r = ''; let q = k + 1; while (q < L.length && !/^ -{10,}/.test(L[q])) r += L[q++].slice(1); meta.route = r.trim(); break; }
@@ -1664,7 +1800,7 @@ const Core = (() => {
     ELEM, el, idealBond, VALENCE, METALS, GEOMS, DEFAULT_GEOM, FRAGS, fragByKey, elementFragment,
     vec: { add, sub, mul, dot, cross, len, norm, rotAxis, rotMat, mv, mm, mT, alignMat, anyPerp },
     GHOST, centroid, ringNormal, addAtomAt, rings, nicsFrame, nicsScanPoints, nicsLinePoints, nicsGridPoints,
-    clone, empty, nbrs, adj, findBond, setBondOrder, perceiveBonds, deleteAtoms, formula,
+    clone, empty, nbrs, adj, findBond, setBondOrder, perceiveBonds, assignBondOrders, deleteAtoms, formula,
     dist, angle, dihedral, side, setDistance, setAngle, setDihedral,
     placeFragment, attachFragment, fusableEdge, fusableEdges, fuseFragment, extractFragment, insertFragment, component, branch, cutAndCap, addHydrogens, removeHydrogens, rehydrogenate, setElement,
     parseGjf, parseXYZ, parseLog, parseMol, parseAuto, writeGjf, writeXYZ, writeMol, defaultMeta, hasConn, setConn,

@@ -197,7 +197,7 @@ const CIF = (() => {
       if (capped) break;
     }
     const atoms = placed.map(p => ({ el: p.el, p: p.c }));
-    let m = C.perceiveBonds({ atoms, bonds: [] });
+    let m = C.perceiveBonds({ atoms, bonds: [] }); C.assignBondOrders(m);
     // components
     const comps = []; const seen = new Set();
     m.atoms.forEach((a, i) => { if (seen.has(i)) return; const c = C.component(m, i); c.forEach(x => seen.add(x)); comps.push(c); });

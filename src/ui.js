@@ -912,7 +912,12 @@ $('bClean').onclick = () => {
     requestAnimationFrame(frame);
   })();
 };
-$('bPerc').onclick = () => { pushUndo(); C.perceiveBonds(S.mol); build(); msg(TR('距離から結合を作り直しました（既存の結合次数は保持）')); };
+$('bPerc').onclick = () => {
+  pushUndo(); C.perceiveBonds(S.mol); const r = C.assignBondOrders(S.mol); build();
+  const u = r.unsatisfied;
+  msg(u.length ? TR`距離から結合と結合次数を作り直しました。原子価を満たせない原子が ${u.length} 個あります（${u.slice(0, 6).map(i => S.mol.atoms[i].el + (i + 1)).join(', ')}${u.length > 6 ? ' …' : ''}）: 電荷・ラジカル・H の不足の可能性` : TR('距離から結合と結合次数を作り直しました'), u.length > 0);
+  if (u.length && S.mode === 'view') { S.sel = u.slice(); build(); }
+};
 $('style').onchange = () => { S.style = $('style').value; build(); };
 $('cNum').onchange = () => { S.showNum = $('cNum').checked; needs = true; };
 $('cSym').onchange = () => { S.showSym = $('cSym').checked; needs = true; };

@@ -97,6 +97,19 @@ const lg = C.parseLog(log); ok(lg.mol.atoms.length === 3 && lg.meta.charge === 1
   m = fr('benzene'); C.setElement(m, 0, 'N', 'pyr'); ok(C.formula(m) === 'C5H5N', 'setElement ring CH → pyridine N');
   m = fr('benzene'); C.setElement(m, 0, 'Zn', 'atom'); ok(C.formula(m) === 'C5H5Zn', 'setElement to a bare metal atom');
 }
+// bond orders from the structure
+{
+  const strip = k => { const m = fr(k); m.bonds.forEach(b => { b.o = 1; }); return m; };
+  const same = k => { const m = strip(k), r = C.assignBondOrders(m), F = C.fragByKey(k); return m.bonds.every((b, i) => b.o === F.bonds[i].o) && !r.unsatisfied.length; };
+  for (const k of ['benzene', 'naphthalene', 'pyridine', 'pyrrole', 'thiophene', 'cot', 'vinyl', 'ethynyl', 'cn', 'cooh', 'acetyl', 'mesityl', 'cyclohexane'])
+    ok(same(k), `bond orders of ${k} recovered from geometry`);
+  const p = strip('porphine'), r = C.assignBondOrders(p);
+  ok(!r.unsatisfied.length && p.bonds.filter(b => b.o === 2).length + p.bonds.filter(b => b.o === 1.5).length / 2 >= 10, 'Zn porphyrin: dianion Kekulé structure, no carbon left over');
+  const n = strip('naphthalene'); C.removeHydrogens(n); C.assignBondOrders(n);
+  ok(n.bonds.filter(b => b.o === 1.5).length === 11, 'naphthalene without H atoms (CIF-like) still aromatic');
+  const xyz = C.parseXYZ('3\nCO2\nC 0 0 0\nO 0 0 1.16\nO 0 0 -1.16\n').mol;
+  ok(xyz.bonds.every(b => b.o === 2), 'CO2 from .xyz gets two double bonds');
+}
 // ring fusion on a shared edge
 {
   const fuse = (base, k, pickEdge) => {
