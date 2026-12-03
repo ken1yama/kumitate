@@ -209,6 +209,16 @@ footer b{color:var(--ink);font-weight:600}
 .mv .vec[hidden],.mv .ab[hidden]{display:none}
 .mv .field{margin:0}.mv select{width:100%;min-width:0}
 .mvn{display:inline-flex;align-items:center;gap:6px}.mvn label{font-size:12.5px;color:var(--mute)}.mvn input{width:4.2em;border:1px solid var(--line);border-radius:7px;padding:6px 6px;background:var(--bg);color:var(--ink);font:13px ui-monospace,Consolas,monospace}
+.split{display:inline-flex}.split .hb:first-child{border-top-right-radius:0;border-bottom-right-radius:0}.split .caret{border-top-left-radius:0;border-bottom-left-radius:0;border-left:0;padding-left:6px;padding-right:6px;min-width:0}
+.hpop{position:fixed;z-index:60;width:290px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;box-shadow:0 12px 32px #0003}
+.hpop[hidden]{display:none}
+.hpl{font-size:12px;color:var(--mute);margin:2px 0 4px}.hpl+.hopts{margin-bottom:8px}
+.hopts{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.hopts button{flex:1;border:0;background:none;padding:6px 4px;cursor:pointer;font-size:12.5px;min-height:32px;color:var(--ink)}
+.hopts button+button{border-left:1px solid var(--line)}.hopts button[aria-pressed=true]{background:var(--acc);color:#fff}
+.hpn{font-size:11.5px;color:var(--mute);margin-top:8px;line-height:1.5}
+.hpop .pm{display:grid;gap:2px;width:100%;text-align:left;margin-bottom:6px;padding:8px 10px;height:auto}.hpop .pm:last-child{margin-bottom:0}
+.hpop .pm span{font-size:11.5px;color:var(--mute);font-weight:400;line-height:1.45;white-space:normal}
 .modal{position:fixed;inset:0;background:#0007;display:none;place-items:center;z-index:10;padding:16px}
 .modal.open{display:grid}
 .modal .box{background:var(--card);border-radius:12px;width:min(720px,100%);max-height:90vh;display:flex;flex-direction:column;padding:16px;gap:10px;box-shadow:0 20px 60px #0006}
@@ -245,9 +255,9 @@ footer b{color:var(--ink);font-weight:600}
     <button class="hb" id="bUndo" title="元に戻す (Ctrl+Z)">↶ 戻す</button>
     <button class="hb" id="bRedo" title="やり直す (Ctrl+Y)">↷ やり直す</button>
     <span class="sep"></span>
-    <button class="hb" id="bAddH" title="空いた原子価に水素を付加（選択ツールで原子を選んでいれば、その原子だけ）">H 付加</button>
+    <span class="split"><button class="hb" id="bAddH" title="空いた原子価に水素を付加（選択ツールで原子を選んでいれば、その原子だけ）">H 付加</button><button class="hb caret" id="bAddHMore" aria-expanded="false" aria-controls="hPop" title="混成や H の数を指定して付け直す">▾</button></span>
     <button class="hb" id="bDelH" title="水素をすべて削除（選択ツールで原子を選んでいれば、その原子の H と選んだ H だけ）">H 削除</button>
-    <button class="hb" id="bPerc" title="原子間距離から結合を作り直し、結合次数（二重・三重・芳香族）も構造から付け直す">結合を再認識</button>
+    <span class="split"><button class="hb" id="bPerc" title="原子間距離から結合を作り直し、結合次数（二重・三重・芳香族）を結合距離と角度から付け直す（H は見ない）">結合を再認識</button><button class="hb caret" id="bPercMore" aria-expanded="false" aria-controls="pPop" title="結合次数の決め方を選ぶ">▾</button></span>
     <button class="hb primary" id="bClean" title="崩れた結合長・角度・平面性と原子の衝突だけを直します。問題のない部分（非平面のポルフィリン環など）は動かしません。選択モードで原子を選んでいると、選択した原子だけを動かします">Clean</button>
     <span style="flex:1"></span>
     <button class="hb" id="bLang" data-noi18n title="Language: English / 日本語">English</button>
@@ -457,6 +467,19 @@ footer b{color:var(--ink);font-weight:600}
   </div>
   <div class="row"><span class="muted" id="skStatus" style="margin-right:auto"></span><button class="hb" id="skStop" hidden>中止</button><button class="hb" id="skClose">閉じる</button><button class="hb primary" id="skGo">3D を生成</button></div>
 </div></div>
+<div class="hpop" id="hPop" hidden role="dialog" aria-label="H の付け方">
+  <div class="hpl">混成</div>
+  <div class="hopts" id="hHyb"><button data-hy="" aria-pressed="true">自動</button><button data-hy="sp3" data-noi18n>sp³</button><button data-hy="sp2" data-noi18n>sp²</button><button data-hy="sp" data-noi18n>sp</button></div>
+  <div class="hpl">H の数</div>
+  <div class="hopts" id="hNum"><button data-hn="" aria-pressed="true">自動</button><button data-hn="0" data-noi18n>0</button><button data-hn="1" data-noi18n>1</button><button data-hn="2" data-noi18n>2</button><button data-hn="3" data-noi18n>3</button></div>
+  <button class="hb primary" id="hApply" style="width:100%;margin-top:8px">選択した原子の H を付け直す</button>
+  <div class="hpn">選択ツールで選んだ原子の H をいったん外し、指定した混成（形）と数で付け直します。「自動」は結合次数と原子価から決めます。例: メチル C を sp² にすると =CH₂ 型の 2 個、sp³ で 1 個にすると CH。</div>
+</div>
+<div class="hpop" id="pPop" hidden role="dialog" aria-label="結合次数の決め方">
+  <button class="hb pm" data-pm="geom"><b>距離と角度から</b><span>重原子の角度と結合距離で混成を判断（H の数は見ない）。H が間違っていても、H がない構造でも使えます</span></button>
+  <button class="hb pm" data-pm="h"><b>H の数から</b><span>付いている H の数を正しいものとして原子価から決めます</span></button>
+  <button class="hb pm" data-pm="keep"><b>結合だけ作り直す</b><span>距離から結合を作り直し、今の結合次数は残します</span></button>
+</div>
 <script type="text/plain" id="oclsrc">/*OCL*/</script>
 <script type="application/json" id="oclres">/*OCLRES*/</script>
 <script>/*THREE*/</script>

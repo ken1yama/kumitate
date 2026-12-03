@@ -912,12 +912,46 @@ $('bClean').onclick = () => {
     requestAnimationFrame(frame);
   })();
 };
-$('bPerc').onclick = () => {
-  pushUndo(); C.perceiveBonds(S.mol); const r = C.assignBondOrders(S.mol); build();
+// small menus under the toolbar buttons (fixed position: the toolbar scrolls horizontally)
+function openPop(id, btn) {
+  const pop = $(id), open = pop.hidden;
+  closePops();
+  if (!open) return;
+  pop.hidden = false; btn.setAttribute('aria-expanded', 'true');
+  const r = btn.getBoundingClientRect(), w = pop.offsetWidth;
+  pop.style.left = Math.max(8, Math.min(r.right - w, innerWidth - w - 8)) + 'px'; pop.style.top = (r.bottom + 6) + 'px';
+}
+function closePops() { for (const [p, b] of [['hPop', 'bAddHMore'], ['pPop', 'bPercMore']]) { $(p).hidden = true; $(b).setAttribute('aria-expanded', 'false'); } }
+document.addEventListener('pointerdown', e => { if (!e.target.closest('.hpop,.split')) closePops(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closePops(); });
+$('bAddHMore').onclick = e => openPop('hPop', e.currentTarget);
+$('bPercMore').onclick = e => openPop('pPop', e.currentTarget);
+const hOpt = { hy: '', hn: '' };
+$('hPop').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.hy !== undefined) { hOpt.hy = b.dataset.hy; $('hHyb').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); return; }
+  if (b.dataset.hn !== undefined) { hOpt.hn = b.dataset.hn; $('hNum').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); return; }
+  if (b.id !== 'hApply') return;
+  const m = S.mol, sel = selForH();
+  if (!sel) { msg(TR('選択ツールで、H を付け直す原子を選んでください'), true); return; }
+  // selected H count as their parent atom
+  const tg = [...new Set(sel.map(i => m.atoms[i].el === 'H' ? C.nbrs(m, i)[0] : i).filter(i => i !== undefined && m.atoms[i].el !== 'H'))];
+  if (!tg.length) { msg(TR('選択ツールで、H を付け直す原子を選んでください'), true); return; }
+  pushUndo();
+  const r = C.setHydrogens(m, tg, hOpt.hy || null, hOpt.hn === '' ? null : +hOpt.hn);
+  S.sel = tg.map(i => r.map[i]).filter(i => i >= 0); build();
+  msg(TR`${tg.length} 原子の H を付け直しました（H ${r.added.length} 個、${hOpt.hy ? hOpt.hy.replace('3', '³').replace('2', '²') : TR('混成は自動')}${hOpt.hn === '' ? '' : TR`、各 ${hOpt.hn} 個`}）`);
+});
+function rebuildBonds(mode) {
+  pushUndo(); C.perceiveBonds(S.mol);
+  if (mode === 'keep') { build(); msg(TR('距離から結合を作り直しました（既存の結合次数は保持）')); return; }
+  const r = C.assignBondOrders(S.mol, { mode }); build();
   const u = r.unsatisfied;
   msg(u.length ? TR`距離から結合と結合次数を作り直しました。原子価を満たせない原子が ${u.length} 個あります（${u.slice(0, 6).map(i => S.mol.atoms[i].el + (i + 1)).join(', ')}${u.length > 6 ? ' …' : ''}）: 電荷・ラジカル・H の不足の可能性` : TR('距離から結合と結合次数を作り直しました'), u.length > 0);
   if (u.length && S.mode === 'view') { S.sel = u.slice(); build(); }
-};
+}
+$('bPerc').onclick = () => rebuildBonds('geom');
+$('pPop').addEventListener('click', e => { const b = e.target.closest('[data-pm]'); if (!b) return; closePops(); rebuildBonds(b.dataset.pm); });
 $('style').onchange = () => { S.style = $('style').value; build(); };
 $('cNum').onchange = () => { S.showNum = $('cNum').checked; needs = true; };
 $('cSym').onchange = () => { S.showSym = $('cSym').checked; needs = true; };

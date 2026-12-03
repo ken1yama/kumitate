@@ -110,6 +110,19 @@ const lg = C.parseLog(log); ok(lg.mol.atoms.length === 3 && lg.meta.charge === 1
   const xyz = C.parseXYZ('3\nCO2\nC 0 0 0\nO 0 0 1.16\nO 0 0 -1.16\n').mol;
   ok(xyz.bonds.every(b => b.o === 2), 'CO2 from .xyz gets two double bonds');
 }
+// geometry mode ignores wrong H; setHydrogens forces hybridisation / count
+{
+  const m = fr('naphthalene'); m.bonds.forEach(b => { b.o = 1; });
+  const hs = m.atoms.map((a, i) => i).filter(i => m.atoms[i].el === 'H'); C.deleteAtoms(m, hs.slice(0, 3));
+  const c = m.atoms.findIndex(a => a.el === 'C'); m.atoms.push({ el: 'H', p: C.vec.add(m.atoms[c].p, [0, 0, 1.09]) }); m.bonds.push({ a: c, b: m.atoms.length - 1, o: 1 });
+  const g = C.clone(m); C.assignBondOrders(g); ok(g.bonds.filter(b => b.o === 1.5).length === 11, 'bond orders from lengths/angles ignore wrong H');
+  const h = C.clone(m); C.assignBondOrders(h, { mode: 'h' }); ok(h.bonds.filter(b => b.o === 1.5).length < 11, 'H-count mode is misled by them (as expected)');
+  const t = fr('benzene'); C.attachFragment(t, t.atoms.findIndex(a => a.el === 'H'), C.fragByKey('me'));
+  const me = t.atoms.findIndex((a, i) => a.el === 'C' && C.nbrs(t, i).filter(j => t.atoms[j].el === 'H').length === 3);
+  let x = C.clone(t), r = C.setHydrogens(x, [me], 'sp2'); ok(C.formula(x) === 'C7H7' && r.added.length === 2, 'setHydrogens sp2 on a methyl → CH2');
+  x = C.clone(t); C.setHydrogens(x, [me], 'sp3', 1); ok(C.formula(x) === 'C7H6', 'setHydrogens sp3, 1 H');
+  x = C.clone(t); C.setHydrogens(x, [me]); ok(C.formula(x) === 'C7H8', 'setHydrogens auto keeps CH3');
+}
 // ring fusion on a shared edge
 {
   const fuse = (base, k, pickEdge) => {

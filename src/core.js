@@ -133,18 +133,37 @@ const Core = (() => {
     for (const b of m.bonds) b.o = 1;
     const lig = i => A[i].filter(j => !isM(j) && !GHOST(m.atoms[j].el));
     const small = new Set(rings(m, 5).flat());   // in 3–5 rings an sp2 angle is small too
+    const geo = opts.mode !== 'h';   // 'geom' (default): judge from heavy-atom angles and bond lengths, ignore the H
+    const rel = b => len(sub(m.atoms[b.a].p, m.atoms[b.b].p)) / idealBond(m.atoms[b.a].el, m.atoms[b.b].el, 1);
+    const ang = (x, y) => Math.acos(Math.max(-1, Math.min(1, dot(x, y)))) * DEG;
+    const relTo = (i, j) => len(sub(m.atoms[i].p, m.atoms[j].p)) / idealBond(m.atoms[i].el, m.atoms[j].el, 1);
     const free = m.atoms.map((a, i) => {
       if (a.el === 'H' || isM(i) || GHOST(a.el) || VALENCE[a.el] === undefined) return 0;
-      const k = lig(i).length; let v = VALENCE[a.el];
+      const L = lig(i), H = L.filter(j => m.atoms[j].el !== 'H');
+      const k = geo ? H.length : L.length; let v = VALENCE[a.el];
       if ((a.el === 'S' || a.el === 'Se' || a.el === 'Te') && k >= 3) v = k === 3 ? 4 : 6;
       if ((a.el === 'P' || a.el === 'As') && k >= 4) v = 5;
-      if (a.el === 'N' && k === 3 && lig(i).some(j => m.atoms[j].el === 'O' && lig(j).length === 1)) v = 4; // nitro, N-oxide
+      if (a.el === 'N' && k === 3 && L.some(j => m.atoms[j].el === 'O' && lig(j).length === 1)) v = 4; // nitro, N-oxide
       let f = Math.max(0, Math.min(2, v - k));
-      // shape: a pyramidal 3-coordinate atom or a bent (~109°) 2-coordinate one is sp3 (e.g. a CIF without H atoms);
-      // 2-coordinate and bent (~120°) means one multiple bond, linear means two
-      const L = lig(i), dv = L.map(j => norm(sub(m.atoms[j].p, a.p)));
-      const ang = (x, y) => Math.acos(Math.max(-1, Math.min(1, dot(x, y)))) * DEG;
-      if (f && k === 3 && 'CNB'.includes(a.el) && ang(dv[0], dv[1]) + ang(dv[1], dv[2]) + ang(dv[0], dv[2]) < 345) f = 0;
+      if (!f) return 0;
+      if (geo) {
+        if ('PSAsSeTe'.includes(a.el) && a.el !== 'A') return f;   // hypervalent: by the number of neighbours only
+        // hybridisation from the heavy neighbours: planar 3 → sp2, pyramidal → sp3; 2 neighbours: linear → sp,
+        // ~120° → sp2, ~109° → sp3 (in 3–5 rings by bond length); 1 neighbour: by the length of its bond
+        const dv = H.map(j => norm(sub(m.atoms[j].p, a.p)));
+        let hyb;
+        if (k >= 4) hyb = 3;
+        else if (k === 3) hyb = ang(dv[0], dv[1]) + ang(dv[1], dv[2]) + ang(dv[0], dv[2]) > 340 ? 2 : 3;
+        else if (k === 2) {
+          if (small.has(i)) hyb = Math.min(relTo(i, H[0]), relTo(i, H[1])) < 0.95 ? 2 : 3;
+          else { const q = ang(dv[0], dv[1]); hyb = q > 165 ? 1 : q > 113 ? 2 : 3; }
+        } else if (k === 1) { const r = relTo(i, H[0]); hyb = r < 0.83 ? 1 : r < ('OS'.includes(a.el) ? 0.93 : 0.9) ? 2 : 3; }   // C=O, N=O up to 0.93
+        else hyb = 3;
+        return Math.min(f, 3 - hyb);
+      }
+      // H mode: the H count decides; only clearly sp3 shapes are excluded
+      const dv = L.map(j => norm(sub(m.atoms[j].p, a.p)));
+      if (k === 3 && 'CNB'.includes(a.el) && ang(dv[0], dv[1]) + ang(dv[1], dv[2]) + ang(dv[0], dv[2]) < 345) f = 0;
       if (f && k === 2 && a.el === 'C' && !small.has(i)) { const q = ang(dv[0], dv[1]); f = q < 113 ? 0 : q < 150 ? Math.min(f, 1) : f; }
       return f;
     });
@@ -167,7 +186,9 @@ const Core = (() => {
       // start from the clearly multiple bonds (short ones) between atoms that are not bound to a metal
       for (const { b, r } of cand) if (r < 0.9 && !onM(b.a) && !onM(b.b)) take(b);
       for (const { b, r } of cand) if (r < 0.82 && !onM(b.a) && !onM(b.b)) take(b);   // triple
-      const pri = x => owner[x] < 0 ? -1 : (onM(owner[x]) ? 4 : 0) + (m.atoms[owner[x]].el === 'C' ? 0 : 2) + (lig(owner[x]).length === 1 ? 1 : 0);
+      // carbons first, then hetero atoms, metal-bound last; within a class the atom with the shortest bond first
+      const minRel = i => Math.min(1, ...cand.filter(c => c.b.a === i || c.b.b === i).map(c => c.r));
+      const pri = x => owner[x] < 0 ? -1 : (onM(owner[x]) ? 4 : 0) + (m.atoms[owner[x]].el === 'C' ? 0 : 2) + (lig(owner[x]).length === 1 ? 1 : 0) + (geo && lig(owner[x]).some(j => m.atoms[j].el === 'H') && m.atoms[owner[x]].el !== 'C' ? 1 : 0) + minRel(owner[x]) * 0.5;
       const order = [...owner.keys()].sort((x, y) => pri(x) - pri(y) || x - y);
       maxMatching(N, G, order, match);
       const bad = [...new Set(owner.filter((i, x) => i >= 0 && match[x] === -1 && !onM(i)))];
@@ -175,8 +196,7 @@ const Core = (() => {
       return { vid, owner, match, bad, dumOk };
     };
     const onM = i => A[i].some(isM);
-    const rel = b => len(sub(m.atoms[b.a].p, m.atoms[b.b].p)) / idealBond(m.atoms[b.a].el, m.atoms[b.b].el, 1);
-    const cand = m.bonds.filter(b => free[b.a] && free[b.b] && rel(b) < 1.03).map(b => ({ b, r: rel(b) })).sort((x, y) => x.r - y.r);
+    const cand = m.bonds.filter(b => free[b.a] && free[b.b] && rel(b) < (geo ? 0.97 : 1.03)).map(b => ({ b, r: rel(b) })).sort((x, y) => x.r - y.r);
     // try the usual oxidation states first, then fewer anionic donors; keep the first that satisfies every non-metal-bound atom
     const q0 = metals.map(mi => Math.min(OX[m.atoms[mi].el] || 2, donors(mi).length));
     let best = null;
@@ -728,6 +748,33 @@ const Core = (() => {
     const targets = idxs.map(i => map[i]).filter(i => i >= 0);
     addHydrogens(m, targets);
     return map;
+  }
+  // put H on the atoms idxs by force: their H are removed and re-placed for the hybridisation hyb ('sp3' | 'sp2' | 'sp',
+  // or null = from the bond orders) and the count n (null = what the hybridisation and the valence allow)
+  function setHydrogens(m, idxs, hyb = null, n = null) {
+    const D = { sp3: 4, sp2: 3, sp: 2 };
+    const targets = [...new Set(idxs)].filter(i => m.atoms[i] && m.atoms[i].el !== 'H' && !GHOST(m.atoms[i].el));
+    const hs = []; for (const i of targets) for (const j of nbrs(m, i)) if (m.atoms[j].el === 'H' && nbrs(m, j).length === 1) hs.push(j);
+    const map = deleteAtoms(m, hs), added = [];
+    for (const i0 of targets) {
+      const i = map[i0]; if (i < 0) continue;
+      const a = m.atoms[i], heavy = nbrs(m, i);
+      let osum = 0; for (const b of m.bonds) if (b.a === i || b.b === i) osum += b.o;
+      let dom = hyb ? D[hyb] : hybridDomains(m, i);
+      let cnt = n;
+      if (cnt === null) {
+        cnt = Math.max(0, dom - heavy.length);
+        if (VALENCE[a.el] !== undefined && !METALS.has(a.el)) cnt = Math.min(cnt, Math.max(0, Math.round(VALENCE[a.el] - osum - 1e-6)));
+      }
+      if (!cnt) continue;
+      dom = Math.max(dom, heavy.length + cnt);
+      const vs = heavy.map(j => norm(sub(m.atoms[j].p, a.p)));
+      let ref = null;
+      if (heavy.length) { const j = heavy[0]; const far = nbrs(m, j).find(x => x !== i); if (far !== undefined) ref = norm(sub(m.atoms[far].p, m.atoms[j].p)); }
+      const r = idealBond(a.el, 'H', 1), dirs = missingDirs(a.p, vs, dom, cnt, ref);
+      for (const d of dirs) { m.atoms.push({ el: 'H', p: add(a.p, mul(d, r)) }); m.bonds.push({ a: i, b: m.atoms.length - 1, o: 1 }); added.push(m.atoms.length - 1); }
+    }
+    return { map, added };
   }
   // change the element of atom i and reset its H to the chosen geometry (elementFragment's gkey):
   // H count = coordination of the geometry − heavy neighbours, capped by the valence left after the heavy bonds
@@ -1802,7 +1849,7 @@ const Core = (() => {
     GHOST, centroid, ringNormal, addAtomAt, rings, nicsFrame, nicsScanPoints, nicsLinePoints, nicsGridPoints,
     clone, empty, nbrs, adj, findBond, setBondOrder, perceiveBonds, assignBondOrders, deleteAtoms, formula,
     dist, angle, dihedral, side, setDistance, setAngle, setDihedral,
-    placeFragment, attachFragment, fusableEdge, fusableEdges, fuseFragment, extractFragment, insertFragment, component, branch, cutAndCap, addHydrogens, removeHydrogens, rehydrogenate, setElement,
+    placeFragment, attachFragment, fusableEdge, fusableEdges, fuseFragment, extractFragment, insertFragment, component, branch, cutAndCap, addHydrogens, removeHydrogens, rehydrogenate, setElement, setHydrogens,
     parseGjf, parseXYZ, parseLog, parseMol, parseAuto, writeGjf, writeXYZ, writeMol, defaultMeta, hasConn, setConn,
     analyze, symmetrize, expectedOrder, jacobi, clean, cleanStart, buildFF, _eg: ffEnergyGrad,
   };
