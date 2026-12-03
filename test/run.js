@@ -5,7 +5,7 @@
 const { spawnSync } = require('child_process');
 const path = require('path'), fs = require('fs');
 const core = ['test.js', 'cif.js', 'clean.js', 'ghost.js', 'nics.js', 'orient.js', 'xform.js'];
-const browser = ['save.js', 'ui.js', 'ui15.js', 'view.js', 'clip.js', 'cut.js', 'i18n_ui.js', 'nics_sym_ui.js', 'rings_ui.js', 'fuse_ui.js', 'move_ui.js'];
+const browser = ['save.js', 'ui.js', 'ui15.js', 'view.js', 'clip.js', 'cut.js', 'i18n_ui.js', 'nics_sym_ui.js', 'rings_ui.js', 'fuse_ui.js', 'move_ui.js', 'hydro_ui.js'];
 const onlyCore = process.argv.includes('--core');
 if (!onlyCore && !fs.existsSync(path.join(__dirname, '..', 'dist', 'index.html'))) {
   console.error('dist/index.html not found: run `npm run build` first'); process.exit(1);

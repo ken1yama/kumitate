@@ -88,6 +88,15 @@ ok(C.parseXYZ(C.writeXYZ(fr('furan'))).mol.atoms.length === 9, 'xyz roundtrip');
 ok(C.parseMol(C.writeMol(fr('furan'))).mol.bonds.length === 9, 'mol roundtrip');
 const log = ` %chk=x\n ----------\n # opt b3lyp/6-31g(d)\n ----------\n Charge =  1 Multiplicity = 2\n                          Input orientation:\n ---------------------------------------------------------------------\n Center     Atomic      Atomic             Coordinates (Angstroms)\n Number     Number       Type             X           Y           Z\n ---------------------------------------------------------------------\n      1          8           0        0.000000    0.000000    0.119\n      2          1           0        0.000000    0.757    -0.477\n      3          1           0        0.000000   -0.757    -0.477\n ---------------------------------------------------------------------\n`;
 const lg = C.parseLog(log); ok(lg.mol.atoms.length === 3 && lg.meta.charge === 1 && lg.meta.mult === 2 && /b3lyp/.test(lg.meta.route), 'log parse ' + JSON.stringify(lg.meta));
+// setElement: H reset to the geometry, capped by valence
+{
+  const tol = () => { const m = fr('benzene'); C.attachFragment(m, m.atoms.findIndex(a => a.el === 'H'), C.fragByKey('me')); return [m, m.atoms.findIndex((a, i) => a.el === 'C' && C.nbrs(m, i).filter(j => m.atoms[j].el === 'H').length === 3)]; };
+  let [m, i] = tol(); let mp = C.setElement(m, i, 'Cl', 'g1'); const k = mp[i];
+  ok(C.formula(m) === 'C6H5Cl' && Math.abs(C.dist(m, k, C.nbrs(m, k)[0]) - 1.76) < 0.05, `setElement CH3 → Cl: ${C.formula(m)}, C–Cl ${C.dist(m, k, C.nbrs(m, k)[0]).toFixed(2)}`);
+  [m, i] = tol(); C.setElement(m, i, 'N', 'pyr'); ok(C.formula(m) === 'C6H7N', 'setElement CH3 → NH2');
+  m = fr('benzene'); C.setElement(m, 0, 'N', 'pyr'); ok(C.formula(m) === 'C5H5N', 'setElement ring CH → pyridine N');
+  m = fr('benzene'); C.setElement(m, 0, 'Zn', 'atom'); ok(C.formula(m) === 'C5H5Zn', 'setElement to a bare metal atom');
+}
 // ring fusion on a shared edge
 {
   const fuse = (base, k, pickEdge) => {

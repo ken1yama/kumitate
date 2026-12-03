@@ -23,7 +23,7 @@ const S = {
 };
 const MODES = [
   { k: 'view', label: '選択', need: 0, icon: '<path d="M5 3l14 8-6 1.5L10 19z"/>', hint: 'クリックで選択・結合をダブルクリックでその片側（置換基）を選択・原子をダブルクリックで分子全体・Ctrl+ドラッグで範囲選択。選択した原子はドラッグで移動、Shift+ドラッグで回転' },
-  { k: 'elem', label: '元素', need: 0, icon: '<circle cx="12" cy="12" r="4.5"/><path d="M12 7.5V3M16 14.5l3.5 2.5M8 14.5L4.5 17"/>', hint: '空いた場所をクリックで配置・H をクリックでその位置に結合・重原子をクリックで元素を置換' },
+  { k: 'elem', label: '元素', need: 0, icon: '<circle cx="12" cy="12" r="4.5"/><path d="M12 7.5V3M16 14.5l3.5 2.5M8 14.5L4.5 17"/>', hint: '空いた場所をクリックで配置・H をクリックでその位置に結合・重原子をクリックで元素を置換（H は配位形に合わせて付け直し）' },
   { k: 'frag', label: 'フラグメント', need: 0, icon: '<path d="M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9z"/><path d="M12 7l4.3 2.5v5L12 17l-4.3-2.5v-5z"/>', hint: '空いた場所をクリックで配置・H をクリックで置換基として結合' },
   { k: 'bond', label: '結合', need: 2, icon: '<circle cx="6" cy="12" r="3"/><circle cx="18" cy="12" r="3"/><path d="M9 12h6"/>', hint: '原子を2つクリック → 右のパネルで距離・結合次数を変更' },
   { k: 'angle', label: '角度', need: 3, icon: '<circle cx="5" cy="18" r="2.2"/><circle cx="12" cy="7" r="2.2"/><circle cx="19" cy="18" r="2.2"/><path d="M6.3 16.2l4.4-7.4M13.3 8.8l4.4 7.4"/>', hint: '原子を3つクリック（2番目が頂点）→ 角度を変更' },
@@ -391,7 +391,14 @@ function click(e) {
         if (S.frag === 'clip' && mode === 'frag') msg(TR('付けました。続けて別の H をクリックすると同じ断片をさらに付けられます'));
         return;
       }
-      if (mode === 'elem' && a.el !== S.elem) { pushUndo(); a.el = S.elem; build(); msg(TR`原子 ${h.atom + 1} を ${S.elem} に置換しました`); return; }
+      if (mode === 'elem') { // replace the element; its H are reset to the chosen geometry (CH3 → Cl gives Cl, not ClH3)
+        const t = C.clone(S.mol), mp = C.setElement(t, h.atom, S.elem, S.geom), k = mp[h.atom];
+        const nh = C.nbrs(t, k).filter(j => t.atoms[j].el === 'H').length;
+        const nh0 = C.nbrs(S.mol, h.atom).filter(j => P[j].el === 'H').length;
+        if (a.el === S.elem && nh === nh0) { msg(TR`原子 ${h.atom + 1} はすでに ${S.elem}${nh ? 'H' + (nh > 1 ? nh : '') : ''} です（H の数は下の「形」で変えられます）`); return; }
+        pushUndo(); S.mol = t; S.sel = S.sel.map(i => mp[i]).filter(i => i >= 0); build();
+        msg(TR`原子 ${k + 1} を ${S.elem} にしました（H ${nh} 個）`); return;
+      }
       msg(TR('H 原子をクリックするとその位置に結合します')); return;
     }
     pick(e); pushUndo(); const n0 = P.length; C.placeFragment(S.mol, F, planePoint(), viewRot()); build(); fitIfOut(n0); return;
@@ -570,7 +577,7 @@ function renderCtx() {
       <details ${QUICK.includes(S.elem) ? '' : 'open'}><summary>${TR`周期表から選ぶ（現在: ${esc(S.elem)}）`}</summary><div class="pt">${pt}</div></details>
       <h2 style="margin-top:12px">配位形（H で埋めて置きます）</h2>
       <div class="geoms">${GEOM_FOR(S.elem).map(g => `<button data-g="${g}" aria-pressed="${S.geom === g}">${C.GEOMS[g].label}</button>`).join('')}</div>
-      <p class="muted" style="margin:10px 0 0">H をクリックすると、その H が外れて選んだ原子が結合します。例: C 四面体で H をクリック → メチル基。</p>`;
+      <p class="muted" style="margin:10px 0 0">H をクリックすると、その H が外れて選んだ原子が結合します。例: C 四面体で H をクリック → メチル基。<br>H 以外の原子をクリックすると元素を置き換え、その原子の H をこの配位形に合わせて付け直します。例: メチル基の C を Cl（1配位）でクリック → Cl。</p>`;
     return;
   }
   if (m === 'frag') {
@@ -865,8 +872,22 @@ $('bSym').addEventListener('click', () => {
 // ---------- header buttons ----------
 $('bUndo').onclick = undo; $('bRedo').onclick = redo;
 $('bNew').onclick = () => { if (!S.mol.atoms.length) return; pushUndo(); S.mol = C.empty(); S.sel = []; S.meta = C.defaultMeta(); baseName = 'molecule'; fillMeta(); build(); fitView(true); };
-$('bAddH').onclick = () => { pushUndo(); const n = C.addHydrogens(S.mol); build(); msg(n.length ? TR`H を ${n.length} 個付加しました` : TR('付加できる位置がありません')); };
-$('bDelH').onclick = () => { pushUndo(); C.removeHydrogens(S.mol); S.sel = []; build(); };
+// with atoms selected (Select tool) only those get H / lose their H
+const selForH = () => S.mode === 'view' && S.sel.length ? S.sel.slice() : null;
+$('bAddH').onclick = () => {
+  const only = selForH();
+  pushUndo(); const n = C.addHydrogens(S.mol, only); build();
+  msg(n.length ? (only ? TR`選択した原子に H を ${n.length} 個付加しました` : TR`H を ${n.length} 個付加しました`) : TR('付加できる位置がありません'));
+};
+$('bDelH').onclick = () => {
+  const only = selForH();
+  if (!only) { pushUndo(); C.removeHydrogens(S.mol); S.sel = []; build(); return; }
+  const m = S.mol, hs = new Set();
+  for (const i of only) { if (m.atoms[i].el === 'H') hs.add(i); else C.nbrs(m, i).forEach(j => { if (m.atoms[j].el === 'H') hs.add(j); }); }
+  if (!hs.size) { msg(TR('選択した原子に H はありません')); return; }
+  pushUndo(); const mp = C.deleteAtoms(m, [...hs]); S.sel = S.sel.map(i => mp[i]).filter(i => i >= 0); build();
+  msg(TR`選択した原子の H を ${hs.size} 個削除しました`);
+};
 let cleaning = null;
 $('bClean').onclick = () => {
   if (cleaning) { cleaning.stop = true; return; }

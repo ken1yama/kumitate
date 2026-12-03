@@ -15,7 +15,8 @@ To use it offline, download [`index.html`](index.html) and open it in Chrome, Ed
   - Grow from an H atom.
   - Fuse a ring onto a bond so that the two rings share an edge (benzene → naphthalene, benzothiophene, tetralin, benzoporphyrin…).
   - Set bond lengths, angles and dihedrals.
-  - Add or remove hydrogens, and rebuild bonds.
+  - Add or remove hydrogens (all, or only on the selected atoms), and rebuild bonds.
+  - Replace an element; its hydrogens are reset to the chosen geometry (CH₃ → Cl gives Cl, not ClH₃).
   - Clean up only the distorted parts of a structure.
   - Undo and redo.
 - **Structure from a drawing:** draw a structural formula or type SMILES, then get a 3D structure (OpenChemLib). It tries several conformers and keeps the best one.
@@ -100,7 +101,8 @@ The built file includes three.js (MIT) and OpenChemLib (BSD-3-Clause); see [THIR
   - H から伸ばす。
   - 結合に環を縮環する（辺を共有させる。ベンゼン → ナフタレン、ベンゾチオフェン、テトラリン、ベンゾポルフィリンなど）。
   - 結合長・角度・二面角を設定する。
-  - 水素を付加・削除し、結合を作り直す。
+  - 水素を付加・削除する（全体、または選択した原子だけ）。結合を作り直す。
+  - 元素を置き換える。その原子の H は選んだ配位形に合わせて付け直す（CH₃ → Cl で ClH₃ にならない）。
   - 崩れた部分だけを整える。
   - 元に戻す・やり直す。
 - **構造式 → 3D:** 構造式を描くか SMILES を入力すると 3D 構造を作ります（OpenChemLib）。複数の配座を試し、最も良いものを使います。

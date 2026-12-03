@@ -593,6 +593,36 @@ const Core = (() => {
     addHydrogens(m, targets);
     return map;
   }
+  // change the element of atom i and reset its H to the chosen geometry (elementFragment's gkey):
+  // H count = coordination of the geometry − heavy neighbours, capped by the valence left after the heavy bonds
+  // (CH3–R → Cl gives Cl–R, C → N "pyr" gives NH2, a ring CH → N gives pyridine N). Returns the index map.
+  function setElement(m, i, el, gkey) {
+    const g = GEOMS[gkey] || GEOMS.atom;
+    const hs = nbrs(m, i).filter(j => m.atoms[j].el === 'H' && nbrs(m, j).length === 1);
+    const map = deleteAtoms(m, hs), k = map[i];
+    m.atoms[k].el = el;
+    const heavy = nbrs(m, k);
+    if (heavy.length === 1) { // terminal atom: give it the right bond length (C–Cl 1.76 Å, not C–C)
+      const j = heavy[0], b = m.bonds[findBond(m, j, k)], u = norm(sub(m.atoms[k].p, m.atoms[j].p));
+      m.atoms[k].p = add(m.atoms[j].p, mul(u, idealBond(m.atoms[j].el, el, b.o)));
+    }
+    let n = Math.max(0, g.nH - heavy.length);
+    if (VALENCE[el] !== undefined && !METALS.has(el)) {
+      let sum = 0; for (const b of m.bonds) if (b.a === k || b.b === k) sum += b.o;
+      let val = VALENCE[el];
+      if ((el === 'P' || el === 'S' || el === 'Se' || el === 'As') && sum > val) val = sum > val + 2 ? val + 4 : val + 2;
+      n = Math.min(n, Math.max(0, Math.round(val - sum - 1e-6)));
+    }
+    if (n) {
+      const a = m.atoms[k], vs = heavy.map(j => norm(sub(m.atoms[j].p, a.p)));
+      const dom = Math.max(g.dirs.length, heavy.length + n);
+      let ref = null;
+      if (heavy.length) { const j = heavy[0]; const far = nbrs(m, j).find(x => x !== k); if (far !== undefined) ref = norm(sub(m.atoms[far].p, m.atoms[j].p)); }
+      const r = idealBond(el, 'H', 1);
+      for (const d of missingDirs(a.p, vs, dom, n, ref)) { m.atoms.push({ el: 'H', p: add(a.p, mul(d, r)) }); m.bonds.push({ a: k, b: m.atoms.length - 1, o: 1 }); }
+    }
+    return map;
+  }
   function removeHydrogens(m) { return deleteAtoms(m, m.atoms.map((a, i) => a.el === 'H' ? i : -1).filter(i => i >= 0)); }
 
   // ---------- Clean: corrective force field ----------
@@ -1636,7 +1666,7 @@ const Core = (() => {
     GHOST, centroid, ringNormal, addAtomAt, rings, nicsFrame, nicsScanPoints, nicsLinePoints, nicsGridPoints,
     clone, empty, nbrs, adj, findBond, setBondOrder, perceiveBonds, deleteAtoms, formula,
     dist, angle, dihedral, side, setDistance, setAngle, setDihedral,
-    placeFragment, attachFragment, fusableEdge, fusableEdges, fuseFragment, extractFragment, insertFragment, component, branch, cutAndCap, addHydrogens, removeHydrogens, rehydrogenate,
+    placeFragment, attachFragment, fusableEdge, fusableEdges, fuseFragment, extractFragment, insertFragment, component, branch, cutAndCap, addHydrogens, removeHydrogens, rehydrogenate, setElement,
     parseGjf, parseXYZ, parseLog, parseMol, parseAuto, writeGjf, writeXYZ, writeMol, defaultMeta, hasConn, setConn,
     analyze, symmetrize, expectedOrder, jacobi, clean, cleanStart, buildFF, _eg: ffEnergyGrad,
   };
